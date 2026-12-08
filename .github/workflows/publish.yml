@@ -1,0 +1,97 @@
+name: NuGet release
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/publish.yml'
+      - 'Sxl.Core/**'
+      - 'Sxl.Core.Tests/**'
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SXL_SPEC_REVISION: b02fdf9427463d3bdab18a4e2949e82ad5b361a6
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Validate package version and release tag
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [xml]$project = Get-Content Sxl.Core/Sxl.Core.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw "Expected stable semantic version" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -cne "v$version") { throw "Tag must match package version v$version" }
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE -ne 0) { throw "Release commit must belong to main" }
+          }
+      - name: Fetch pinned conformance corpus
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_SPEC_REVISION/conformance/core-0.2.json" -OutFile core-0.2.json
+      - run: dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
+      - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json
+      - run: dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
+      - name: Verify package files
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content Sxl.Core/Sxl.Core.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          foreach ($extension in @('nupkg','snupkg')) {
+            if (!(Test-Path "artifacts/nuget/Sxl.Core.$version.$extension")) { throw "Missing package: $extension" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: release-packages
+          path: artifacts/nuget/*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'sxl-lang/sxl-dotnet'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+          path: artifacts/nuget
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish package and associated symbols
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          dotnet nuget push "artifacts/nuget/Sxl.Core.${GITHUB_REF_NAME#v}.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
