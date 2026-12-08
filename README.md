@@ -2,7 +2,15 @@
 
 [![CI](https://github.com/sxl-lang/sxl-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/sxl-lang/sxl-dotnet/actions/workflows/ci.yml)
 
-Independent .NET implementation of [Structured Exchange Language](https://github.com/sxl-lang/sxl). Sxl.Core 0.1.0 targets .NET 8 and implements [SXL core 0.2](https://github.com/sxl-lang/sxl/blob/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/spec/core.md). Package publication is pending.
+Independent .NET implementation of [Structured Exchange Language](https://github.com/sxl-lang/sxl). Sxl.Core 0.1.0 targets .NET 8 and implements [SXL core 0.2](https://github.com/sxl-lang/sxl/blob/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/spec/core.md). [Available on NuGet](https://www.nuget.org/packages/Sxl.Core/0.1.0).
+
+[![NuGet](https://img.shields.io/nuget/v/Sxl.Core)](https://www.nuget.org/packages/Sxl.Core) [![Downloads](https://img.shields.io/nuget/dt/Sxl.Core)](https://www.nuget.org/packages/Sxl.Core)
+
+## Installation
+
+```sh
+dotnet add package Sxl.Core --version 0.1.0
+```
 
 ## Usage
 
@@ -33,7 +41,7 @@ Migrated from [central repository PR #16](https://github.com/sxl-lang/sxl/pull/1
 
 ## Releases
 
-Once published, install with `dotnet add package Sxl.Core --version 0.1.0`. Confirm availability at https://www.nuget.org/packages/Sxl.Core before installing.
+The first release, 0.1.0, was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48151971655).
 
 Maintainers: configure a NuGet trusted publishing policy for owner `sxl-lang`, repository `sxl-dotnet`, workflow `publish.yml`, environment `release`, package pattern `Sxl.Core`, with new-package and new-version scopes. Create the GitHub release environment and set `NUGET_USER` to the NuGet profile username in Actions secrets. Restrict the environment to version tags and protect release tags against unauthorized creation or modification. Require reviewer approval where practical.
 
