@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SXL_SPEC_REVISION: b02fdf9427463d3bdab18a4e2949e82ad5b361a6
+
+jobs:
+  dotnet:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Fetch pinned conformance corpus
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_SPEC_REVISION/conformance/core-0.2.json" -OutFile core-0.2.json
+      - run: dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
+      - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json
+      - run: dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: sxl-core-nuget
+          path: artifacts/nuget/*
+          if-no-files-found: error

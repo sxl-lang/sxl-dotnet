@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Sxl.Core/Sxl.Core.csproj" />
+  <Project Path="Sxl.Core.Tests/Sxl.Core.Tests.csproj" />
+</Solution>
