@@ -1,0 +1,40 @@
+name: Published package smoke test
+on:
+  pull_request:
+    paths: ['.github/workflows/package-smoke.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install public package in clean project
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet new console --framework net8.0 --output smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Project creation failed' }
+          Set-Location smoke
+          dotnet add package Sxl.Core --version 0.1.0 --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { throw 'Package installation failed' }
+          @'
+          using Sxl;
+          using System.Text.Json.Nodes;
+          var value = SxlCodec.Parse("{name:Alice,active:true}");
+          if (value?["name"]?.GetValue<string>() != "Alice") throw new Exception("Parse failed");
+          if (value?["active"]?.GetValue<bool>() != true) throw new Exception("Boolean failed");
+          if (!JsonNode.DeepEquals(value, SxlCodec.Parse(SxlCodec.Stringify(value)))) throw new Exception("Round trip failed");
+          if (!JsonNode.DeepEquals(value, JsonNode.Parse(SxlCodec.ToJson(SxlCodec.Stringify(value))))) throw new Exception("JSON conversion failed");
+          Console.WriteLine("Published package smoke test passed");
+          '@ | Set-Content Program.cs
+          dotnet run --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw 'Smoke test failed' }
