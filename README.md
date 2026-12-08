@@ -30,3 +30,13 @@ dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output
 CI checks the same immutable upstream corpus revision on Windows and Linux. The central specification takes precedence over the fixtures. Package and specification versions are independent. Update the pinned revision in CI and documentation together when adopting a new corpus.
 
 Migrated from [central repository PR #16](https://github.com/sxl-lang/sxl/pull/16). Apache-2.0 license.
+
+## Releases
+
+Once published, install with `dotnet add package Sxl.Core --version 0.1.0`. Confirm availability at https://www.nuget.org/packages/Sxl.Core before installing.
+
+Maintainers: configure a NuGet trusted publishing policy for owner `sxl-lang`, repository `sxl-dotnet`, workflow `publish.yml`, environment `release`, package pattern `Sxl.Core`, with new-package and new-version scopes. Create the GitHub release environment and set `NUGET_USER` to the NuGet profile username in Actions secrets. Restrict the environment to version tags and protect release tags against unauthorized creation or modification. Require reviewer approval where practical.
+
+Update the project Version, merge through CI, then tag the reviewed main commit (e.g. `git tag v0.1.0 && git push origin v0.1.0`). The tag must match the project version. Both Windows and Linux must pass conformance and packaging before the release job requests a temporary NuGet credential and pushes the Linux-built package and associated symbols. Pull requests and manual runs verify only; they cannot publish. A failed or partially successful upload requires inspecting NuGet before retrying; never overwrite or reuse an already published version.
+
+When updating the conformance pin, update both CI and publish workflows and documentation together.
