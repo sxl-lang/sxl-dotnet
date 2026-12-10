@@ -16,6 +16,66 @@ var imported = SxlCodec.FromJson(json);
 
 All decoded values use immutable SxlValue, including explicit SxlValue.Null. No JsonNode codec or compatibility aliases remain. FromJson returns a value, ToJson accepts a value. JSON export rejects native values by default; explicit string projection loses native identity. JSON import never infers native types. Historical syntax and canonical profile remain supported; the historical canonical profile is the default and rejects native values. Structural and table options are independent. Resource limits are configurable within the supported depth ceiling; they are not a CPU or memory sandbox. Parsing never executes operations.
 
+
+## API reference
+
+| Method | Result |
+| --- | --- |
+| `Parse(string, SxlParseLimits? = null)` | Immutable SxlValue tree |
+| `Stringify(SxlValue, SxlWriteOptions? = null)` | SXL text |
+| `Canonicalize(SxlValue, string profile = HistoricalCanonicalProfile, SxlParseLimits? limits = null, int maxOutputBytes = 16777216)` | Canonical text |
+| `CanonicalizeBytes(...)` | Canonical UTF-8 bytes without BOM |
+| `FromJson(string, SxlParseLimits? = null)` | Ordinary SxlValue tree |
+| `ToJson(SxlValue, SxlNativeJsonMode native = Reject, SxlParseLimits? limits = null, int maxOutputBytes = 16777216)` | JSON text |
+
+### Value model
+
+SxlValueKind distinguishes Null, Boolean, Number (finite binary64), String, Array, Object, Date, Timestamp, Integer and Decimal. Construct values with SxlValue.Null, Boolean, Number, String, Array, Object and Native. Collections are immutable snapshots; objects retain insertion order and reject duplicate ordinal keys. Use AsBoolean, AsNumber, AsString, AsArray, AsObject, AsNative and TryGetMember to inspect values. SemanticEquals compares object members independently of order and distinguishes signed binary64 zero and native types.
+
+```csharp
+var exact = SxlValue.Native(SxlNativeScalar.Parse("decimal", "123.4500"));
+var scalar = exact.AsNative();
+Console.WriteLine(scalar.Payload); // 123.45
+Console.WriteLine(scalar.Coefficient); // 12345 (BigInteger)
+Console.WriteLine(scalar.Scale); // 2
+```
+
+Native scalar kinds are date, timestamp, int and decimal. Temporal payloads are normalized strings; timestamps normalize to UTC and preserve up to nine fractional digits. Integer and decimal coefficients are arbitrary precision within the configured digit budget.
+
+### Encoding and canonical profiles
+
+SxlWriteOptions defaults to Tables=true and Structural=true. Disable both for ordinary arrays/objects and inline native tags. Structural declarations are selected only when they reduce encoded size. Canonical output expands tables and typed arrays, sorts object keys ordinally and emits inline native tags under the explicit native profile.
+
+- HistoricalCanonicalProfile: sxl-core-0.2-canonical-1 (default; rejects native values).
+- NativeCanonicalProfile: sxl-core-0.3-canonical-1.
+
+Do not substitute ordinary Stringify output for canonical bytes in signatures or hashes.
+
+### Resource policy
+
+| Limit | Default |
+| --- | ---: |
+| MaxInputBytes | 16777216 |
+| MaxOutputBytes (writer/export option) | 16777216 |
+| MaxDepth | 128 |
+| MaxNodes | 1000000 |
+| MaxStringLength (UTF-16 code units) | 1048576 |
+| MaxArrayElements | 100000 |
+| MaxObjectMembers | 10000 |
+| MaxTableRows | 100000 |
+| MaxTableColumns | 1024 |
+| MaxExactNumberDigits | 4096 |
+
+Root depth is zero; table rows and cells count as expanded nodes. Exact-number input counts lexical digits, while output counts normalized digits. Limits must be nonnegative; the current recursive implementation caps configured depth at 128. JSON import uses incremental token traversal over a bounded UTF-8 buffer. Limits are not a hard CPU or memory sandbox.
+
+### Errors and JSON boundaries
+
+SxlParseException reports invalid SXL syntax; SxlResourceLimitException exposes the exceeded Limit; SxlExactNumberLimitException reports the exact-number digit limit during native parsing. Invalid options throw argument exceptions. SxlCanonicalProfileException reports unsupported profile use. SxlNativeJsonException exposes Pointer (JSON Pointer) and Kind when strict JSON export encounters a native value. Invalid JSON raises System.Text.Json.JsonException, including duplicate keys and malformed Unicode. Historical SXL escaped surrogate semantics are retained; JSON Unicode compatibility across SDKs remains under review.
+
+### Migration from 0.2
+
+Replace JsonNode access with SxlValue accessors and explicit SxlValue.Null. Replace JsonNode.DeepEquals with SemanticEquals. FromJson now returns a tree rather than SXL text; call Stringify explicitly when needed. ToJson now accepts a tree rather than SXL text; call Parse explicitly when needed. No compatibility aliases are provided. Historical grammar and canonical profile remain supported.
+
 ## Build and verify
 
 Requires .NET 8 SDK or newer. Run from the repository root using PowerShell 7 (also available on Linux):
