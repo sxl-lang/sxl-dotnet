@@ -60,6 +60,30 @@ jobs:
           foreach ($extension in @('nupkg','snupkg')) {
             if (!(Test-Path "artifacts/nuget/Sxl.Core.$version.$extension")) { throw "Missing package: $extension" }
           }
+      - name: Verify candidate package in clean consumer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [xml]$project = Get-Content Sxl.Core/Sxl.Core.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          $source = (Resolve-Path artifacts/nuget).Path
+          dotnet new console --framework net8.0 --output candidate-smoke --no-restore
+          if ($LASTEXITCODE -ne 0) { throw 'Project creation failed' }
+          Set-Location candidate-smoke
+          dotnet add package Sxl.Core --version $version --source $source
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate installation failed' }
+          @'
+          using Sxl;
+          using System.Text;
+          var value = SxlCodec.Parse("{z:1,a:2}");
+          if (SxlCodec.Canonicalize(value) != "{a:2,z:1}") throw new Exception("Canonical encoding failed");
+          if (SxlCodec.Stringify(value) != "{z:1,a:2}") throw new Exception("Ordinary serialization changed");
+          var table = SxlCodec.Parse("@table(z,a)[1|2]");
+          if (Convert.ToHexString(new UTF8Encoding(false,true).GetBytes(SxlCodec.Canonicalize(table))) != "5B7B613A322C7A3A317D5D") throw new Exception("Canonical bytes failed");
+          Console.WriteLine("Candidate package canonical smoke passed");
+          '@ | Set-Content Program.cs
+          dotnet run --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate smoke failed' }
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
