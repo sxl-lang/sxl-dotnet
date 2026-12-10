@@ -11,21 +11,21 @@ internal static class ValueParserTests
         int passed = 0;
         foreach (var test in root.GetProperty("valid").EnumerateArray())
         {
-            var actual = SxlCodec.ParseValue(test.GetProperty("sxl").GetString()!);
-            var expected = SxlCodec.ParseValue(test.GetProperty("canonical").GetString()!);
+            var actual = SxlCodec.Parse(test.GetProperty("sxl").GetString()!);
+            var expected = SxlCodec.Parse(test.GetProperty("canonical").GetString()!);
             if (!actual.SemanticEquals(expected)) throw new Exception("Parser mismatch: " + test.GetProperty("name").GetString());
             passed++;
         }
         foreach (var test in root.GetProperty("invalid").EnumerateArray())
         {
-            try { SxlCodec.ParseValue(test.GetProperty("sxl").GetString()!); throw new Exception("Accepted invalid: " + test.GetProperty("name").GetString()); }
+            try { SxlCodec.Parse(test.GetProperty("sxl").GetString()!); throw new Exception("Accepted invalid: " + test.GetProperty("name").GetString()); }
             catch (SxlParseException) { passed++; }
         }
-        var scalar = SxlCodec.ParseValue("@int(9007199254740993)");
+        var scalar = SxlCodec.Parse("@int(9007199254740993)");
         if (scalar.Kind != SxlValueKind.Integer || scalar.AsNative().Payload != "9007199254740993") throw new Exception("Exact integer lost");
-        var array = SxlCodec.ParseValue("@array(decimal?)[1.20,null]").AsArray();
+        var array = SxlCodec.Parse("@array(decimal?)[1.20,null]").AsArray();
         if (array[0].Kind != SxlValueKind.Decimal || array[0].AsNative().Payload != "1.2" || array[1].Kind != SxlValueKind.Null) throw new Exception("Typed array mismatch");
-        var row = SxlCodec.ParseValue("@table(a:int,b)[1|true]").AsArray()[0];
+        var row = SxlCodec.Parse("@table(a:int,b)[1|true]").AsArray()[0];
         if (!row.TryGetMember("a",out var a) || a!.Kind != SxlValueKind.Integer || !row.TryGetMember("b",out var b) || !b!.AsBoolean()) throw new Exception("Typed table mismatch");
         passed += 3;
         foreach (var (input, limits, name) in new[] {
@@ -38,10 +38,10 @@ internal static class ValueParserTests
             ("@table(a,b)[]",new SxlParseLimits(MaxTableColumns:1),"MaxTableColumns"),
             ("@table(a)[1\n2]",new SxlParseLimits(MaxTableRows:1),"MaxTableRows")
         }) {
-            try { SxlCodec.ParseValue(input,limits); throw new Exception("Limit bypass: " + name); }
+            try { SxlCodec.Parse(input,limits); throw new Exception("Limit bypass: " + name); }
             catch (SxlResourceLimitException e) when (e.Limit == name) { passed++; }
         }
-        try { SxlCodec.ParseValue("@decimal(1.000)",new SxlParseLimits(MaxExactNumberDigits:3)); throw new Exception("Exact digit limit bypass"); }
+        try { SxlCodec.Parse("@decimal(1.000)",new SxlParseLimits(MaxExactNumberDigits:3)); throw new Exception("Exact digit limit bypass"); }
         catch (SxlExactNumberLimitException) { passed++; }
         return passed;
     }
