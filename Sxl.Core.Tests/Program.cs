@@ -8,7 +8,7 @@ var root = corpus.RootElement;
 if (root.GetProperty("formatVersion").GetInt32() != 1) throw new Exception("Corpus format mismatch");
 if (root.GetProperty("specVersion").GetString() != SxlCodec.SxlSpecVersion) throw new Exception("Spec version mismatch");
 var passed = ValueTreeTests.Run();
-if (args.Length == 2) passed += ValueParserTests.Run(args[1]) + ValueWriterTests.Run(args[1]);
+if (args.Length == 2) passed += ValueParserTests.Run(args[1]) + ValueWriterTests.Run(args[1]) + ValueCanonicalTests.Run(args[1], args[0]);
 foreach (var (kind, input, expected) in new[] {
     ("date", "2024-02-29", "2024-02-29"),
     ("timestamp", "2026-12-10T09:30:00.123456789-05:00", "2026-12-10T14:30:00.123456789Z"),
