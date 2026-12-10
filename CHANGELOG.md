@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Core 0.3
+## 0.3.0 — Core 0.3 (release candidate)
 
 - Breaking: consolidate all codec methods on SxlValue; remove JsonNode codec and temporary Value-suffixed APIs.
 - Native scalars, structural encoding, explicit canonical profiles and strict JSON projection.
