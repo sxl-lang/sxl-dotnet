@@ -1,6 +1,6 @@
 # SXL for .NET — Core 0.3
 
-Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/2b853e92dbc6d73b286938827b3cdde097874c41/spec/core-0.3.md). Package version 0.3.0 targets Core 0.3. The previous 0.2.0 package has a different API. Install 0.3.0 once it is published: `dotnet add package Sxl.Core --version 0.3.0`.
+Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/2b853e92dbc6d73b286938827b3cdde097874c41/spec/core-0.3.md). Package version 0.3.0 targets Core 0.3. The previous 0.2.0 package has a different API. Install the [published 0.3.0 package](https://www.nuget.org/packages/Sxl.Core/0.3.0): `dotnet add package Sxl.Core --version 0.3.0`.
 
 ## Unified API (breaking change)
 
@@ -70,7 +70,7 @@ Root depth is zero; table rows and cells count as expanded nodes. Exact-number i
 
 ### Errors and JSON boundaries
 
-SxlParseException reports invalid SXL syntax; SxlResourceLimitException exposes the exceeded Limit; SxlExactNumberLimitException reports the exact-number digit limit during native parsing. Invalid options throw argument exceptions. SxlCanonicalProfileException reports unsupported profile use. SxlNativeJsonException exposes Pointer (JSON Pointer) and Kind when strict JSON export encounters a native value. Invalid JSON raises System.Text.Json.JsonException, including duplicate keys and malformed Unicode. Historical SXL escaped surrogate semantics are retained; JSON Unicode compatibility across SDKs remains under review.
+SxlParseException reports invalid SXL syntax; SxlResourceLimitException exposes the exceeded Limit; SxlExactNumberLimitException reports the exact-number digit limit during native parsing. Invalid options throw argument exceptions. SxlCanonicalProfileException reports unsupported profile use. SxlNativeJsonException exposes Pointer (JSON Pointer) and Kind when strict JSON export encounters a native value. Invalid JSON raises System.Text.Json.JsonException, including duplicate keys and malformed Unicode. Historical SXL escaped surrogate semantics are retained; Strict JSON import rejects malformed Unicode under the shared TypeScript/.NET policy; historical SXL escaped surrogate semantics remain unchanged.
 
 ### Migration from 0.2
 
@@ -93,6 +93,8 @@ CI checks the same immutable upstream corpus revision on Windows and Linux. The 
 Migrated from [central repository PR #16](https://github.com/sxl-lang/sxl/pull/16). Apache-2.0 license.
 
 ## Releases
+
+Version 0.3.0 was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48650347085). The [public-package smoke workflow](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48658255109) passed clean-project installation on Windows and Linux.
 
 Version 0.2.0 was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48484298197). The public-package smoke workflow independently installs the published package. The first release, 0.1.0, was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48151971655).
 
