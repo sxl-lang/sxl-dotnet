@@ -15,7 +15,7 @@ public static partial class SxlCodec
         ArgumentNullException.ThrowIfNull(value);
         options ??= new();
         var l = options.Limits ?? new();
-        if (l.MaxDepth > 128 || new[]{options.MaxOutputBytes,l.MaxDepth,l.MaxNodes,l.MaxStringLength,l.MaxArrayElements,l.MaxObjectMembers,l.MaxTableRows,l.MaxTableColumns,l.MaxExactNumberDigits}.Any(n=>n<0))
+        if (l.MaxDepth > 128 || new[]{options.MaxOutputBytes,l.MaxInputBytes,l.MaxDepth,l.MaxNodes,l.MaxStringLength,l.MaxArrayElements,l.MaxObjectMembers,l.MaxTableRows,l.MaxTableColumns,l.MaxExactNumberDigits}.Any(n=>n<0))
             throw new ArgumentOutOfRangeException(nameof(options));
         return new ValueWriter(options,l,profile).Write(value);
     }
@@ -102,7 +102,20 @@ public static partial class SxlCodec
             if(options.Tables && values.Count>0 && values[0].Kind==SxlValueKind.Object)
             {
                 var first=values[0].AsObject();
-                if(first.Count>0 && values.All(v=>v.Kind==SxlValueKind.Object && v.AsObject().Count==first.Count && v.AsObject().Select(m=>m.Key).SequenceEqual(first.Select(m=>m.Key),StringComparer.Ordinal)))
+                Check(first.Count,limits.MaxObjectMembers,"MaxObjectMembers");
+                // Bound candidate inspection by the expanded node budget, even for shared trees.
+                long inspected=0;
+                bool Matches(SxlValue v) {
+                    if(v.Kind!=SxlValueKind.Object || v.AsObject().Count!=first.Count) return false;
+                    var row=v.AsObject();
+                    for(int i=0;i<first.Count;i++) {
+                        if(++inspected>limits.MaxNodes-nodes) throw new SxlResourceLimitException("MaxNodes");
+                        Check(row[i].Key.Length,limits.MaxStringLength,"MaxStringLength");
+                        if(!string.Equals(row[i].Key,first[i].Key,StringComparison.Ordinal)) return false;
+                    }
+                    return true;
+                }
+                if(first.Count>0 && values.All(Matches))
                 { Table(values,first,depth); return; }
             }
             var declaration=options.Structural?Declaration(values):null;
