@@ -22,7 +22,7 @@ internal static class ValueCanonicalTests
             Check(value.SemanticEquals(reparsed),"Canonical semantics: "+name);
             Check(SxlCodec.CanonicalizeValue(reparsed,profile)==actual,"Canonical idempotence: "+name);
         }
-        using var historical=JsonDocument.Parse(File.ReadAllText(historicalPath));
+        using var historical=JsonDocument.Parse(File.ReadAllText(historicalPath), new JsonDocumentOptions { MaxDepth = 256 });
         foreach(var test in historical.RootElement.GetProperty("valid").EnumerateArray())
         {
             var input=test.GetProperty("sxl").GetString()!;
