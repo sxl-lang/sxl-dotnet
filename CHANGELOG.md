@@ -5,6 +5,9 @@
 - Breaking: consolidate all codec methods on SxlValue; remove JsonNode codec and temporary Value-suffixed APIs.
 - Native scalars, structural encoding, explicit canonical profiles and strict JSON projection.
 
+- Bounded native parsing and structural candidate inspection, incremental JSON import, adversarial regression tests and seeded round trips.
+- Independent TypeScript/.NET differential verification: 26,334 checks across Windows and Linux at eb2464c; macOS not required by owner. Finite tests are not a universal conformance or security guarantee.
+
 ## 0.2.0
 
 - Add `SxlCodec.Canonicalize(JsonNode?)` for optional SXL Canonical Encoding Profile 1 (`sxl-core-0.2-canonical-1`).
