@@ -2,12 +2,13 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sxl;
 
-if (args.Length != 1) throw new ArgumentException("Pass conformance/core-0.2.json");
+if (args.Length is < 1 or > 2) throw new ArgumentException("Pass conformance/core-0.2.json");
 using var corpus = JsonDocument.Parse(File.ReadAllText(args[0]), new JsonDocumentOptions { MaxDepth = 256 });
 var root = corpus.RootElement;
 if (root.GetProperty("formatVersion").GetInt32() != 1) throw new Exception("Corpus format mismatch");
 if (root.GetProperty("specVersion").GetString() != SxlCodec.SxlSpecVersion) throw new Exception("Spec version mismatch");
 var passed = ValueTreeTests.Run();
+if (args.Length == 2) passed += ValueParserTests.Run(args[1]);
 foreach (var (kind, input, expected) in new[] {
     ("date", "2024-02-29", "2024-02-29"),
     ("timestamp", "2026-12-10T09:30:00.123456789-05:00", "2026-12-10T14:30:00.123456789Z"),
