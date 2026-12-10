@@ -13,7 +13,7 @@ public static partial class SxlCodec
     public const string NativeCanonicalProfile = "sxl-core-0.3-canonical-1";
 
     /// <summary>Canonical text with explicit profile selection; historical profile remains the default.</summary>
-    public static string CanonicalizeValue(SxlValue value, string profile = HistoricalCanonicalProfile,
+    public static string Canonicalize(SxlValue value, string profile = HistoricalCanonicalProfile,
         SxlParseLimits? limits = null, int maxOutputBytes = 16777216)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -23,7 +23,7 @@ public static partial class SxlCodec
     }
 
     /// <summary>Canonical UTF-8 bytes without BOM or trailing newline.</summary>
-    public static byte[] CanonicalizeValueBytes(SxlValue value, string profile = HistoricalCanonicalProfile,
+    public static byte[] CanonicalizeBytes(SxlValue value, string profile = HistoricalCanonicalProfile,
         SxlParseLimits? limits = null, int maxOutputBytes = 16777216)
-        => Encoding.UTF8.GetBytes(CanonicalizeValue(value,profile,limits,maxOutputBytes));
+        => Encoding.UTF8.GetBytes(Canonicalize(value,profile,limits,maxOutputBytes));
 }
