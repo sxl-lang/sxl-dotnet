@@ -6,7 +6,7 @@ using var corpus = JsonDocument.Parse(File.ReadAllText(args[0]), new JsonDocumen
 var root = corpus.RootElement;
 if (root.GetProperty("formatVersion").GetInt32() != 1) throw new Exception("Corpus format mismatch");
 if (root.GetProperty("specVersion").GetString() != "0.2") throw new Exception("Spec version mismatch");
-var passed = ValueTreeTests.Run() + ValueJsonTests.Run();
+var passed = ValueTreeTests.Run() + ValueJsonTests.Run() + SecurityTests.Run();
 if (args.Length == 2) passed += ValueParserTests.Run(args[1]) + ValueWriterTests.Run(args[1]) + ValueCanonicalTests.Run(args[1], args[0]);
 foreach (var (kind, input, expected) in new[] {
     ("date", "2024-02-29", "2024-02-29"),
