@@ -24,6 +24,7 @@ public sealed class SxlNativeScalar : IEquatable<SxlNativeScalar>
         {
             case "int":
             case "decimal":
+                if ((long)payload.Length > (long)maxExactNumberDigits + 2 && payload.Count(char.IsAsciiDigit)>maxExactNumberDigits) throw new SxlExactNumberLimitException(maxExactNumberDigits);
                 var pattern = kind == "int" ? @"\A-?(0|[1-9][0-9]*)\z" : @"\A-?(0|[1-9][0-9]*)(\.[0-9]+)?\z";
                 if (!Regex.IsMatch(payload, pattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)) throw new FormatException("Invalid exact number");
                 if (payload.Count(char.IsAsciiDigit) > maxExactNumberDigits) throw new SxlExactNumberLimitException(maxExactNumberDigits);
@@ -39,11 +40,12 @@ public sealed class SxlNativeScalar : IEquatable<SxlNativeScalar>
                 if (scale > 0) { abs = abs.PadLeft(scale + 1, '0'); abs = abs.Insert(abs.Length - scale, "."); }
                 return new(kind, (coefficient.Sign < 0 ? "-" : "") + abs, coefficient, scale);
             case "date":
-                if (!Regex.IsMatch(payload, @"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z") ||
+                if (payload.Length != 10 || !Regex.IsMatch(payload, @"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z") ||
                     !DateOnly.TryParseExact(payload, "yyyy-MM-dd", Invariant, DateTimeStyles.None, out _))
                     throw new FormatException("Invalid Gregorian date");
                 return new(kind, payload);
             case "timestamp":
+                if (payload.Length is < 20 or > 35) throw new FormatException("Invalid timestamp length");
                 var m = Regex.Match(payload, @"\A([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
                 if (!m.Success || !DateTime.TryParseExact(m.Groups[1].Value, "yyyy-MM-dd'T'HH:mm:ss", Invariant, DateTimeStyles.None, out var local))
                     throw new FormatException("Invalid timestamp");
