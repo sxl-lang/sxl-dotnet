@@ -24,7 +24,7 @@ jobs:
           dotnet new console --framework net8.0 --output smoke
           if ($LASTEXITCODE -ne 0) { throw 'Project creation failed' }
           Set-Location smoke
-          dotnet add package Sxl.Core --version 0.1.0 --source https://api.nuget.org/v3/index.json
+          dotnet add package Sxl.Core --version 0.2.0 --source https://api.nuget.org/v3/index.json
           if ($LASTEXITCODE -ne 0) { throw 'Package installation failed' }
           @'
           using Sxl;
@@ -34,6 +34,10 @@ jobs:
           if (value?["active"]?.GetValue<bool>() != true) throw new Exception("Boolean failed");
           if (!JsonNode.DeepEquals(value, SxlCodec.Parse(SxlCodec.Stringify(value)))) throw new Exception("Round trip failed");
           if (!JsonNode.DeepEquals(value, JsonNode.Parse(SxlCodec.ToJson(SxlCodec.Stringify(value))))) throw new Exception("JSON conversion failed");
+          var canonical = SxlCodec.Canonicalize(SxlCodec.Parse("@table(z,a)[\n1|2\n]"));
+          if (canonical != "[{a:2,z:1}]") throw new Exception("Canonical table failed");
+          if (Convert.ToHexString(new System.Text.UTF8Encoding(false,true).GetBytes(canonical)) != "5B7B613A322C7A3A317D5D") throw new Exception("Canonical bytes failed");
+          if (SxlCodec.Canonicalize(SxlCodec.Parse("-0")) != "-0") throw new Exception("Signed zero failed");
           Console.WriteLine("Published package smoke test passed");
           '@ | Set-Content Program.cs
           dotnet run --configuration Release
