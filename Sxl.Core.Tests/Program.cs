@@ -7,7 +7,7 @@ using var corpus = JsonDocument.Parse(File.ReadAllText(args[0]), new JsonDocumen
 var root = corpus.RootElement;
 if (root.GetProperty("formatVersion").GetInt32() != 1) throw new Exception("Corpus format mismatch");
 if (root.GetProperty("specVersion").GetString() != SxlCodec.SxlSpecVersion) throw new Exception("Spec version mismatch");
-var passed = 0;
+var passed = ValueTreeTests.Run();
 foreach (var (kind, input, expected) in new[] {
     ("date", "2024-02-29", "2024-02-29"),
     ("timestamp", "2026-12-10T09:30:00.123456789-05:00", "2026-12-10T14:30:00.123456789Z"),
