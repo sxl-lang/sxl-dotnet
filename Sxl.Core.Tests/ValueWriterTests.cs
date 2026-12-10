@@ -10,10 +10,10 @@ internal static class ValueWriterTests
         void Check(bool ok,string name) { if(!ok) throw new Exception(name); passed++; }
         void Wire(string input,string expected,SxlWriteOptions? options=null)
         {
-            var v=SxlCodec.ParseValue(input);
-            var actual=SxlCodec.StringifyValue(v,options);
+            var v=SxlCodec.Parse(input);
+            var actual=SxlCodec.Stringify(v,options);
             Check(actual==expected,"Wire mismatch: "+actual+" != "+expected);
-            Check(v.SemanticEquals(SxlCodec.ParseValue(actual)),"Roundtrip: "+input);
+            Check(v.SemanticEquals(SxlCodec.Parse(actual)),"Roundtrip: "+input);
         }
         Wire("[@int(1),@int(2)]","@array(int)[1,2]");
         Wire("[@int(1),null,@int(2)]","[@int(1),null,@int(2)]");
@@ -30,23 +30,23 @@ internal static class ValueWriterTests
         using var doc=JsonDocument.Parse(File.ReadAllText(path));
         foreach(var test in doc.RootElement.GetProperty("valid").EnumerateArray())
         {
-            var v=SxlCodec.ParseValue(test.GetProperty("sxl").GetString()!);
+            var v=SxlCodec.Parse(test.GetProperty("sxl").GetString()!);
             foreach(var options in new[]{new SxlWriteOptions(),new SxlWriteOptions(Structural:false),new SxlWriteOptions(Tables:false),new SxlWriteOptions(Tables:false,Structural:false)})
-                Check(v.SemanticEquals(SxlCodec.ParseValue(SxlCodec.StringifyValue(v,options))),"Fixture roundtrip: "+test.GetProperty("name").GetString());
+                Check(v.SemanticEquals(SxlCodec.Parse(SxlCodec.Stringify(v,options))),"Fixture roundtrip: "+test.GetProperty("name").GetString());
         }
         var unicode=SxlValue.String("é");
-        var bytes=Encoding.UTF8.GetByteCount(SxlCodec.StringifyValue(unicode));
-        Check(SxlCodec.StringifyValue(unicode,new(MaxOutputBytes:bytes))=="\"é\"","UTF8 boundary");
+        var bytes=Encoding.UTF8.GetByteCount(SxlCodec.Stringify(unicode));
+        Check(SxlCodec.Stringify(unicode,new(MaxOutputBytes:bytes))=="\"é\"","UTF8 boundary");
         void Limit(SxlValue value,SxlWriteOptions options,string name)
         {
-            try { SxlCodec.StringifyValue(value,options); throw new Exception("Limit bypass: "+name); }
+            try { SxlCodec.Stringify(value,options); throw new Exception("Limit bypass: "+name); }
             catch(SxlResourceLimitException e) when(e.Limit==name) { passed++; }
         }
         Limit(unicode,new(MaxOutputBytes:bytes-1),"MaxOutputBytes");
-        Limit(SxlCodec.ParseValue("@int(123)"),new(Limits:new(MaxExactNumberDigits:2)),"MaxExactNumberDigits");
-        Limit(SxlCodec.ParseValue("@table(a:int)[1]"),new(Limits:new(MaxNodes:2)),"MaxNodes");
-        Limit(SxlCodec.ParseValue("@table(a:int)[1]"),new(Limits:new(MaxDepth:1)),"MaxDepth");
-        Limit(SxlCodec.ParseValue("@array(int)[1,2]"),new(Limits:new(MaxArrayElements:1)),"MaxArrayElements");
+        Limit(SxlCodec.Parse("@int(123)"),new(Limits:new(MaxExactNumberDigits:2)),"MaxExactNumberDigits");
+        Limit(SxlCodec.Parse("@table(a:int)[1]"),new(Limits:new(MaxNodes:2)),"MaxNodes");
+        Limit(SxlCodec.Parse("@table(a:int)[1]"),new(Limits:new(MaxDepth:1)),"MaxDepth");
+        Limit(SxlCodec.Parse("@array(int)[1,2]"),new(Limits:new(MaxArrayElements:1)),"MaxArrayElements");
         return passed;
     }
 }
