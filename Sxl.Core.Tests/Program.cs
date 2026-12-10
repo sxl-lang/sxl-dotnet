@@ -8,6 +8,30 @@ var root = corpus.RootElement;
 if (root.GetProperty("formatVersion").GetInt32() != 1) throw new Exception("Corpus format mismatch");
 if (root.GetProperty("specVersion").GetString() != SxlCodec.SxlSpecVersion) throw new Exception("Spec version mismatch");
 var passed = 0;
+foreach (var (kind, input, expected) in new[] {
+    ("date", "2024-02-29", "2024-02-29"),
+    ("timestamp", "2026-12-10T09:30:00.123456789-05:00", "2026-12-10T14:30:00.123456789Z"),
+    ("timestamp", "2024-03-01T00:00:00+01:00", "2024-02-29T23:00:00Z"),
+    ("int", "9007199254740993", "9007199254740993"),
+    ("int", "-0", "0"),
+    ("decimal", "-0.000", "0"),
+    ("decimal", "0.0012300", "0.00123")
+}) {
+    var scalar = SxlNativeScalar.Parse(kind, input);
+    if (scalar.Payload != expected || !scalar.Equals(SxlNativeScalar.Parse(kind, expected))) throw new Exception("Native scalar mismatch: " + input);
+    passed++;
+}
+foreach (var (kind, input) in new[] {
+    ("date", "1900-02-29"), ("timestamp", "0001-01-01T00:00:00+01:00"),
+    ("timestamp", "2024-01-01T00:00:00-00:00"), ("timestamp", "2024-01-01T00:00:60Z"),
+    ("int", "01"), ("decimal", "1e2"), ("decimal", "1.2\n")
+}) {
+    try { SxlNativeScalar.Parse(kind, input); throw new Exception("Invalid native scalar accepted: " + input); }
+    catch (FormatException) { passed++; }
+}
+try { SxlNativeScalar.Parse("int", new string('9', 4097)); throw new Exception("Digit limit bypass"); }
+catch (SxlExactNumberLimitException) { passed++; }
+
 
 foreach (var test in root.GetProperty("valid").EnumerateArray())
 {
