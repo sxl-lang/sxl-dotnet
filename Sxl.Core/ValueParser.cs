@@ -11,7 +11,7 @@ public sealed class SxlResourceLimitException(string limit) : Exception("SXL res
 public static partial class SxlCodec
 {
     /// <summary>Parse historical and native Core syntax directly into an independent value tree.</summary>
-    public static SxlValue ParseValue(string text, SxlParseLimits? limits = null)
+    public static SxlValue Parse(string text, SxlParseLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         limits ??= new();
