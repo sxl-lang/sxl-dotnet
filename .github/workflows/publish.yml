@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  SXL_NATIVE_REVISION: 2b853e92dbc6d73b286938827b3cdde097874c41
   SXL_SPEC_REVISION: b02fdf9427463d3bdab18a4e2949e82ad5b361a6
 
 jobs:
@@ -48,9 +49,11 @@ jobs:
           }
       - name: Fetch pinned conformance corpus
         shell: pwsh
-        run: Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_SPEC_REVISION/conformance/core-0.2.json" -OutFile core-0.2.json
+        run: |
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_SPEC_REVISION/conformance/core-0.2.json" -OutFile core-0.2.json
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_NATIVE_REVISION/conformance/core-0.3.json" -OutFile core-0.3.json
       - run: dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
-      - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json
+      - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json core-0.3.json
       - run: dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
       - name: Verify package files
         shell: pwsh
@@ -80,7 +83,13 @@ jobs:
           if (SxlCodec.Stringify(value) != "{z:1,a:2}") throw new Exception("Ordinary serialization changed");
           var table = SxlCodec.Parse("@table(z,a)[1|2]");
           if (Convert.ToHexString(new UTF8Encoding(false,true).GetBytes(SxlCodec.Canonicalize(table))) != "5B7B613A322C7A3A317D5D") throw new Exception("Canonical bytes failed");
-          Console.WriteLine("Candidate package canonical smoke passed");
+          var native = SxlCodec.Parse("@array(decimal?)[1.2300,null,2.50]");
+          if (!native.SemanticEquals(SxlCodec.Parse(SxlCodec.Stringify(native)))) throw new Exception("Native roundtrip failed");
+          if (SxlCodec.Canonicalize(native,SxlCodec.NativeCanonicalProfile) != "[@decimal(1.23),null,@decimal(2.5)]") throw new Exception("Native canonical failed");
+          if (SxlCodec.ToJson(native,SxlNativeJsonMode.String) != "[\"1.23\",null,\"2.5\"]") throw new Exception("Native JSON projection failed");
+          try { SxlCodec.ToJson(native); throw new Exception("Native JSON rejection failed"); } catch(SxlNativeJsonException e) when(e.Pointer=="/0") {}
+          if (SxlCodec.FromJson("[1,null]").AsArray().Count != 2) throw new Exception("JSON import failed");
+          Console.WriteLine("Candidate package Core 0.3 smoke passed");
           '@ | Set-Content Program.cs
           dotnet run --configuration Release
           if ($LASTEXITCODE -ne 0) { throw 'Candidate smoke failed' }
