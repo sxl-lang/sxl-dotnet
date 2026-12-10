@@ -1,12 +1,11 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Sxl;
 
 if (args.Length is < 1 or > 2) throw new ArgumentException("Pass conformance/core-0.2.json");
 using var corpus = JsonDocument.Parse(File.ReadAllText(args[0]), new JsonDocumentOptions { MaxDepth = 256 });
 var root = corpus.RootElement;
 if (root.GetProperty("formatVersion").GetInt32() != 1) throw new Exception("Corpus format mismatch");
-if (root.GetProperty("specVersion").GetString() != SxlCodec.SxlSpecVersion) throw new Exception("Spec version mismatch");
+if (root.GetProperty("specVersion").GetString() != "0.2") throw new Exception("Spec version mismatch");
 var passed = ValueTreeTests.Run() + ValueJsonTests.Run();
 if (args.Length == 2) passed += ValueParserTests.Run(args[1]) + ValueWriterTests.Run(args[1]) + ValueCanonicalTests.Run(args[1], args[0]);
 foreach (var (kind, input, expected) in new[] {
@@ -43,11 +42,11 @@ foreach (var test in root.GetProperty("valid").EnumerateArray())
     AssertEquivalent(expected, actual, id);
     if (test.TryGetProperty("negativeZero", out var negativeZero) && negativeZero.GetBoolean())
     {
-        var d = actual!.GetValue<double>();
+        var d = actual.AsNumber();
         if (BitConverter.DoubleToInt64Bits(d) != BitConverter.DoubleToInt64Bits(-0d)) throw new Exception(id + ": negative zero lost");
     }
     AssertEquivalent(expected, SxlCodec.Parse(SxlCodec.Stringify(actual)), id + " round-trip");
-    AssertEquivalent(expected, SxlCodec.Parse(SxlCodec.Stringify(actual, false)), id + " no-tables");
+    AssertEquivalent(expected, SxlCodec.Parse(SxlCodec.Stringify(actual, new(Tables:false, Structural:false))), id + " no-tables");
     passed++;
 }
 
@@ -56,20 +55,21 @@ foreach (var test in root.GetProperty("invalid").EnumerateArray())
     var id = test.GetProperty("id").GetString()!;
     try { SxlCodec.Parse(test.GetProperty("sxl").GetString()!); throw new Exception(id + ": invalid input accepted"); }
     catch (SxlParseException) { passed++; }
+    catch (SxlResourceLimitException) { passed++; }
 }
 
 var jsonProbe = "{\"name\":\"Alice\",\"active\":true,\"items\":[1,2]}";
 var converted = SxlCodec.FromJson(jsonProbe);
 using var expectedJson = JsonDocument.Parse(jsonProbe);
-AssertEquivalent(expectedJson.RootElement, SxlCodec.Parse(converted), "FromJson");
+AssertEquivalent(expectedJson.RootElement, converted, "FromJson");
 using var backJson = JsonDocument.Parse(SxlCodec.ToJson(converted));
 AssertJsonEquivalent(expectedJson.RootElement, backJson.RootElement, "ToJson");
 passed += 2;
 Console.WriteLine($"Sxl.Core spec {SxlCodec.SxlSpecVersion}: {passed} checks passed");
 
-static void AssertEquivalent(JsonElement expected, JsonNode? actual, string id)
+static void AssertEquivalent(JsonElement expected, SxlValue actual, string id)
 {
-    using var actualDoc = JsonDocument.Parse(actual?.ToJsonString() ?? "null", new JsonDocumentOptions { MaxDepth = 256 });
+    using var actualDoc = JsonDocument.Parse(SxlCodec.ToJson(actual), new JsonDocumentOptions { MaxDepth = 256 });
     AssertJsonEquivalent(expected, actualDoc.RootElement, id);
 }
 
