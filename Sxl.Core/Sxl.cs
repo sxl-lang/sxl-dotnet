@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Sxl;
 
 /// <summary>Parser, serializer, and JSON adapters for SXL core 0.2.</summary>
-public static class SxlCodec
+public static partial class SxlCodec
 {
     public const string SxlSpecVersion = "0.2";
     public const int MaxDepth = 128;
