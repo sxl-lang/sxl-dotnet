@@ -26,7 +26,7 @@ internal static class ValueWriterTests
         Wire("@table(a:int,b:decimal?,c)[1|2.0|true\n2|null|false]","@table(a:int,b:decimal?,c)[\n1|2|true\n2|null|false\n]");
         Wire("@table(a:int)[1]","@table(a)[\n@int(1)\n]",new(Structural:false));
         Wire("@table(a:int)[1]","[{a:@int(1)}]",new(Tables:false));
-        Wire("@table(a:int?)[1\nnull]", "@table(a)[\n@int(1)\nnull\n]");
+        Wire("@table(a:int?)[1\nnull]", "@table(a:int?)[\n1\nnull\n]");
         using var doc=JsonDocument.Parse(File.ReadAllText(path));
         foreach(var test in doc.RootElement.GetProperty("valid").EnumerateArray())
         {
