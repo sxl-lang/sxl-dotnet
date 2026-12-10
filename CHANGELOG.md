@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0 (pending publication)
+## Unreleased — Core 0.3
+
+- Breaking: consolidate all codec methods on SxlValue; remove JsonNode codec and temporary Value-suffixed APIs.
+- Native scalars, structural encoding, explicit canonical profiles and strict JSON projection.
+
+## 0.2.0
 
 - Add `SxlCodec.Canonicalize(JsonNode?)` for optional SXL Canonical Encoding Profile 1 (`sxl-core-0.2-canonical-1`).
 - Preserve ordinary serialization and Core 0.2 syntax; canonical output sorts keys, expands tables and preserves signed zero.
