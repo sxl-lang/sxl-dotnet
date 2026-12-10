@@ -13,9 +13,9 @@ var json = SxlCodec.ToJson("{id:1}");
 
 The package uses `System.Text.Json.Nodes` for JSON-compatible values and has no third-party runtime dependencies. Parsing is data-only and never executes operations. See the [central specification](https://github.com/sxl-lang/sxl/blob/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/spec/core.md) for the authoritative language definition.
 
-## Canonical encoding (unreleased)
+## Canonical encoding (0.2.0)
 
-The development implementation supports the optional [SXL Canonical Encoding Profile 1](https://github.com/sxl-lang/sxl/blob/f0fe1a8d3b02c7f3c71e6a8e2a00e351c31cea99/spec/canonical-1.md), identified as `sxl-core-0.2-canonical-1`. This is a separate profile of Core 0.2, not a new core grammar. The published 0.1.0 package does not expose this API.
+Version 0.2.0 introduces support for the optional [SXL Canonical Encoding Profile 1](https://github.com/sxl-lang/sxl/blob/f0fe1a8d3b02c7f3c71e6a8e2a00e351c31cea99/spec/canonical-1.md), identified as `sxl-core-0.2-canonical-1`. This is a separate profile of Core 0.2, not a new core grammar. Version 0.1.0 does not expose this API.
 
 ```csharp
 using Sxl;
