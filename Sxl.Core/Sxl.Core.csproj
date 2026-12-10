@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Sxl.Core</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Justin Workman</Authors>
     <Description>.NET parser, serializer, and JSON adapters and canonical encoding for SXL Core 0.3 with immutable native values.</Description>
     <PackageReleaseNotes>Breaking unified SxlValue API, native scalars, structural encoding, canonical profiles and explicit JSON projection.</PackageReleaseNotes>

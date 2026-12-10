@@ -52,6 +52,9 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_SPEC_REVISION/conformance/core-0.2.json" -OutFile core-0.2.json
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_NATIVE_REVISION/conformance/core-0.3.json" -OutFile core-0.3.json
+      - name: Fetch shared JSON Unicode vectors
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/d04b46c33c1745a4ee38c62b5f4cfcc538cb0037/conformance/json-unicode.json" -OutFile json-unicode.json
       - run: dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
       - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json core-0.3.json
       - run: dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
@@ -78,6 +81,12 @@ jobs:
           @'
           using Sxl;
           using System.Text;
+          using System.Text.Json;
+          using var vectors = JsonDocument.Parse(File.ReadAllText("../json-unicode.json"));
+          foreach(var c in vectors.RootElement.GetProperty("valid").EnumerateArray()) SxlCodec.FromJson(c.GetProperty("json").GetString()!);
+          foreach(var c in vectors.RootElement.GetProperty("invalid").EnumerateArray()) {
+            try { SxlCodec.FromJson(c.GetProperty("json").GetString()!); throw new Exception("Invalid Unicode accepted: "+c.GetProperty("id")); } catch(JsonException) {}
+          }
           var value = SxlCodec.Parse("{z:1,a:2}");
           if (SxlCodec.Canonicalize(value) != "{a:2,z:1}") throw new Exception("Canonical encoding failed");
           if (SxlCodec.Stringify(value) != "{z:1,a:2}") throw new Exception("Ordinary serialization changed");

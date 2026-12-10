@@ -1,7 +1,5 @@
 name: Published package smoke test
 on:
-  pull_request:
-    paths: ['.github/workflows/package-smoke.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,21 +22,23 @@ jobs:
           dotnet new console --framework net8.0 --output smoke
           if ($LASTEXITCODE -ne 0) { throw 'Project creation failed' }
           Set-Location smoke
-          dotnet add package Sxl.Core --version 0.2.0 --source https://api.nuget.org/v3/index.json
+          dotnet add package Sxl.Core --version 0.3.0 --source https://api.nuget.org/v3/index.json
           if ($LASTEXITCODE -ne 0) { throw 'Package installation failed' }
           @'
           using Sxl;
-          using System.Text.Json.Nodes;
-          var value = SxlCodec.Parse("{name:Alice,active:true}");
-          if (value?["name"]?.GetValue<string>() != "Alice") throw new Exception("Parse failed");
-          if (value?["active"]?.GetValue<bool>() != true) throw new Exception("Boolean failed");
-          if (!JsonNode.DeepEquals(value, SxlCodec.Parse(SxlCodec.Stringify(value)))) throw new Exception("Round trip failed");
-          if (!JsonNode.DeepEquals(value, JsonNode.Parse(SxlCodec.ToJson(SxlCodec.Stringify(value))))) throw new Exception("JSON conversion failed");
-          var canonical = SxlCodec.Canonicalize(SxlCodec.Parse("@table(z,a)[\n1|2\n]"));
-          if (canonical != "[{a:2,z:1}]") throw new Exception("Canonical table failed");
-          if (Convert.ToHexString(new System.Text.UTF8Encoding(false,true).GetBytes(canonical)) != "5B7B613A322C7A3A317D5D") throw new Exception("Canonical bytes failed");
-          if (SxlCodec.Canonicalize(SxlCodec.Parse("-0")) != "-0") throw new Exception("Signed zero failed");
-          Console.WriteLine("Published package smoke test passed");
+          using System.Text;
+          var value = SxlCodec.Parse("{z:1,a:2}");
+          if (SxlCodec.Canonicalize(value) != "{a:2,z:1}") throw new Exception("Canonical encoding failed");
+          if (SxlCodec.Stringify(value) != "{z:1,a:2}") throw new Exception("Ordinary serialization changed");
+          var table = SxlCodec.Parse("@table(z,a)[1|2]");
+          if (Convert.ToHexString(new UTF8Encoding(false,true).GetBytes(SxlCodec.Canonicalize(table))) != "5B7B613A322C7A3A317D5D") throw new Exception("Canonical bytes failed");
+          var native = SxlCodec.Parse("@array(decimal?)[1.2300,null,2.50]");
+          if (!native.SemanticEquals(SxlCodec.Parse(SxlCodec.Stringify(native)))) throw new Exception("Native roundtrip failed");
+          if (SxlCodec.Canonicalize(native,SxlCodec.NativeCanonicalProfile) != "[@decimal(1.23),null,@decimal(2.5)]") throw new Exception("Native canonical failed");
+          if (SxlCodec.ToJson(native,SxlNativeJsonMode.String) != "[\"1.23\",null,\"2.5\"]") throw new Exception("Native JSON projection failed");
+          try { SxlCodec.ToJson(native); throw new Exception("Native JSON rejection failed"); } catch(SxlNativeJsonException e) when(e.Pointer=="/0") {}
+          if (SxlCodec.FromJson("[1,null]").AsArray().Count != 2) throw new Exception("JSON import failed");
+          Console.WriteLine("Published package Core 0.3 smoke passed");
           '@ | Set-Content Program.cs
           dotnet run --configuration Release
           if ($LASTEXITCODE -ne 0) { throw 'Smoke test failed' }

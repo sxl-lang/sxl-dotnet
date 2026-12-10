@@ -1,6 +1,6 @@
-# SXL for .NET — Core 0.3 development
+# SXL for .NET — Core 0.3
 
-Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/2b853e92dbc6d73b286938827b3cdde097874c41/spec/core-0.3.md). This branch is unreleased; the published 0.2.0 package has a different API.
+Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/2b853e92dbc6d73b286938827b3cdde097874c41/spec/core-0.3.md). Package version 0.3.0 targets Core 0.3. The previous 0.2.0 package has a different API. Install 0.3.0 once it is published: `dotnet add package Sxl.Core --version 0.3.0`.
 
 ## Unified API (breaking change)
 
