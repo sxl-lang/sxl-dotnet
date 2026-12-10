@@ -2,19 +2,17 @@
 
 [![CI](https://github.com/sxl-lang/sxl-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/sxl-lang/sxl-dotnet/actions/workflows/ci.yml)
 
-Independent .NET implementation of [Structured Exchange Language](https://github.com/sxl-lang/sxl). Sxl.Core targets .NET 8 and implements [SXL core 0.2](https://github.com/sxl-lang/sxl/blob/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/spec/core.md). [Available on NuGet](https://www.nuget.org/packages/Sxl.Core/0.1.0).
+Independent .NET implementation of [Structured Exchange Language](https://github.com/sxl-lang/sxl). Sxl.Core targets .NET 8 and implements [SXL core 0.2](https://github.com/sxl-lang/sxl/blob/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/spec/core.md). [Available on NuGet](https://www.nuget.org/packages/Sxl.Core/0.2.0).
 
 [![NuGet](https://img.shields.io/nuget/v/Sxl.Core)](https://www.nuget.org/packages/Sxl.Core) [![Downloads](https://img.shields.io/nuget/dt/Sxl.Core)](https://www.nuget.org/packages/Sxl.Core)
 
 ## Installation
 
-For the existing 0.1.0 release:
+Install the published 0.2.0 release:
 
 ```sh
-dotnet add package Sxl.Core --version 0.1.0
+dotnet add package Sxl.Core --version 0.2.0
 ```
-
-After 0.2.0 is published, use `dotnet add package Sxl.Core --version 0.2.0` for canonical encoding.
 
 ## Usage
 
@@ -45,17 +43,17 @@ Migrated from [central repository PR #16](https://github.com/sxl-lang/sxl/pull/1
 
 ## Releases
 
-The first release, 0.1.0, was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48151971655).
+Version 0.2.0 was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48484298197). The public-package smoke workflow independently installs the published package. The first release, 0.1.0, was published through [GitHub Actions](https://github.com/sxl-lang/sxl-dotnet/actions/runs/48151971655).
 
 Maintainers: configure a NuGet trusted publishing policy for owner `sxl-lang`, repository `sxl-dotnet`, workflow `publish.yml`, environment `release`, package pattern `Sxl.Core`, with new-package and new-version scopes. Create the GitHub release environment and set `NUGET_USER` to the NuGet profile username in Actions secrets. Restrict the environment to version tags and protect release tags against unauthorized creation or modification. Require reviewer approval where practical.
 
-Update the project Version, merge through CI, then tag the reviewed main commit (e.g. `git tag v0.2.0 && git push origin v0.2.0`). The tag must match the project version. Both Windows and Linux must pass conformance and packaging before the release job requests a temporary NuGet credential and pushes the Linux-built package and associated symbols. Pull requests and manual runs verify only; they cannot publish. A failed or partially successful upload requires inspecting NuGet before retrying; never overwrite or reuse an already published version.
+Update the project Version, merge through CI, then tag the reviewed main commit (e.g. `git tag vNEXT && git push origin vNEXT`). Replace vNEXT with the approved unpublished version tag. The tag must match the project version. Both Windows and Linux must pass conformance and packaging before the release job requests a temporary NuGet credential and pushes the Linux-built package and associated symbols. Pull requests and manual runs verify only; they cannot publish. A failed or partially successful upload requires inspecting NuGet before retrying; never overwrite or reuse an already published version.
 
 When updating the conformance pin, update both CI and publish workflows and documentation together.
 
 ## Canonical encoding (0.2.0)
 
-Version 0.2.0 introduces support for the optional [SXL Canonical Encoding Profile 1](https://github.com/sxl-lang/sxl/blob/f0fe1a8d3b02c7f3c71e6a8e2a00e351c31cea99/spec/canonical-1.md), identified as `sxl-core-0.2-canonical-1`. This is a separate profile of Core 0.2, not a new core grammar. Version 0.1.0 does not expose this API. Install 0.2.0 after publication.
+Version 0.2.0 introduces support for the optional [SXL Canonical Encoding Profile 1](https://github.com/sxl-lang/sxl/blob/f0fe1a8d3b02c7f3c71e6a8e2a00e351c31cea99/spec/canonical-1.md), identified as `sxl-core-0.2-canonical-1`. This is a separate profile of Core 0.2, not a new core grammar. Version 0.1.0 does not expose this API. Install the published 0.2.0 package.
 
 ```csharp
 using Sxl;
