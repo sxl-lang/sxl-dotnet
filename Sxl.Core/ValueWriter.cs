@@ -6,7 +6,7 @@ public sealed record SxlWriteOptions(bool Tables = true, bool Structural = true,
 
 public static partial class SxlCodec
 {
-    public static string StringifyValue(SxlValue value, SxlWriteOptions? options = null)
+    public static string Stringify(SxlValue value, SxlWriteOptions? options = null)
     {
         return WriteValue(value, options, null);
     }
