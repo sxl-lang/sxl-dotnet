@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0 (pending publication)
+
+- Add `SxlCodec.Canonicalize(JsonNode?)` for optional SXL Canonical Encoding Profile 1 (`sxl-core-0.2-canonical-1`).
+- Preserve ordinary serialization and Core 0.2 syntax; canonical output sorts keys, expands tables and preserves signed zero.
+- Document UTF-8 encoding, host conversion and resource boundaries.
+- Candidate package smoke checks verify canonical API and bytes on Windows and Linux.
+- Cross-platform interoperability evidence: [central run](https://github.com/sxl-lang/sxl/actions/runs/48467958246), 11,498 vectors per platform; finite tests do not prove universal conformance.
+
+## 0.1.0
+
+Initial independent .NET 8 parser, serializer and JSON adapters for SXL Core 0.2.
