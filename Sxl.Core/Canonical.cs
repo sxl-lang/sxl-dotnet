@@ -1,32 +1,9 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json.Nodes;
 
 namespace Sxl;
 public static partial class SxlCodec
 {
-    /// <summary>Encodes a core value using SXL Canonical Encoding Profile 1.</summary>
-    /// <param name="node">A decoded core value; null represents the SXL null literal.</param>
-    /// <returns>Canonical text. Encode as UTF-8 without a BOM or trailing newline for canonical bytes.</returns>
-    /// <remarks>Profile identifier: sxl-core-0.2-canonical-1. Ordinary serialization is unchanged.
-    /// Host-created JSON nodes are subject to System.Text.Json conversion behavior.
-    /// The depth limit applies; configurable byte and node budgets are not implemented.</remarks>
-    public static string Canonicalize(JsonNode? node) => CanonicalEmit(node, 0);
-    private static string CanonicalEmit(JsonNode? node, int depth)
-    {
-        if (depth > MaxDepth) throw new ArgumentOutOfRangeException(nameof(node));
-        if (node is null) return "null";
-        if (node is JsonArray a) return "[" + string.Join(",", a.Select(x => CanonicalEmit(x, depth+1))) + "]";
-        if (node is JsonObject o) return "{" + string.Join(",", o.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => (IsIdentifier(p.Key) ? p.Key : CanonicalQuote(p.Key)) + ":" + CanonicalEmit(p.Value, depth+1))) + "}";
-        if (node is JsonValue v)
-        {
-            if (v.TryGetValue<string>(out var s)) return IsBare(s) ? s : CanonicalQuote(s);
-            if (v.TryGetValue<bool>(out var b)) return b ? "true" : "false";
-            if (!double.TryParse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n)) throw new ArgumentException("Nonfinite or unsupported number");
-            return CanonicalNumber(n);
-        }
-        throw new ArgumentException("Unsupported node");
-    }
     private static string CanonicalQuote(string s)
     {
         var b = new StringBuilder("\"");

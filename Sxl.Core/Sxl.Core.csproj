@@ -7,8 +7,8 @@
     <PackageId>Sxl.Core</PackageId>
     <Version>0.2.0</Version>
     <Authors>Justin Workman</Authors>
-    <Description>.NET parser, serializer, and JSON adapters and canonical encoding for SXL core 0.2.</Description>
-    <PackageReleaseNotes>Adds Canonical Encoding Profile 1 via SxlCodec.Canonicalize; ordinary serialization unchanged.</PackageReleaseNotes>
+    <Description>.NET parser, serializer, and JSON adapters and canonical encoding for SXL Core 0.3 with immutable native values.</Description>
+    <PackageReleaseNotes>Breaking unified SxlValue API, native scalars, structural encoding, canonical profiles and explicit JSON projection.</PackageReleaseNotes>
     <PackageTags>sxl;serialization;structured-data;ai;llm</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/sxl-lang/sxl-dotnet</PackageProjectUrl>

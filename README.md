@@ -1,30 +1,80 @@
-# SXL for .NET
+# SXL for .NET — Core 0.3 development
 
-[![CI](https://github.com/sxl-lang/sxl-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/sxl-lang/sxl-dotnet/actions/workflows/ci.yml)
+Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/2b853e92dbc6d73b286938827b3cdde097874c41/spec/core-0.3.md). This branch is unreleased; the published 0.2.0 package has a different API.
 
-Independent .NET implementation of [Structured Exchange Language](https://github.com/sxl-lang/sxl). Sxl.Core targets .NET 8 and implements [SXL core 0.2](https://github.com/sxl-lang/sxl/blob/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/spec/core.md). [Available on NuGet](https://www.nuget.org/packages/Sxl.Core/0.2.0).
-
-[![NuGet](https://img.shields.io/nuget/v/Sxl.Core)](https://www.nuget.org/packages/Sxl.Core) [![Downloads](https://img.shields.io/nuget/dt/Sxl.Core)](https://www.nuget.org/packages/Sxl.Core)
-
-## Installation
-
-Install the published 0.2.0 release:
-
-```sh
-dotnet add package Sxl.Core --version 0.2.0
-```
-
-## Usage
+## Unified API (breaking change)
 
 ```csharp
 using Sxl;
-var value = SxlCodec.Parse("{name:Alice,active:true}");
+var value = SxlCodec.Parse("{id:@int(9007199254740993)}");
 var sxl = SxlCodec.Stringify(value);
-var json = SxlCodec.ToJson(sxl);
-var fromJson = SxlCodec.FromJson(json);
+var canonical = SxlCodec.Canonicalize(value, SxlCodec.NativeCanonicalProfile);
+var bytes = SxlCodec.CanonicalizeBytes(value, SxlCodec.NativeCanonicalProfile);
+var json = SxlCodec.ToJson(value, SxlNativeJsonMode.String);
+var imported = SxlCodec.FromJson(json);
 ```
 
-Values use System.Text.Json.Nodes. Parsing never executes operations.
+All decoded values use immutable SxlValue, including explicit SxlValue.Null. No JsonNode codec or compatibility aliases remain. FromJson returns a value, ToJson accepts a value. JSON export rejects native values by default; explicit string projection loses native identity. JSON import never infers native types. Historical syntax and canonical profile remain supported; the historical canonical profile is the default and rejects native values. Structural and table options are independent. Resource limits are configurable within the supported depth ceiling; they are not a CPU or memory sandbox. Parsing never executes operations.
+
+
+## API reference
+
+| Method | Result |
+| --- | --- |
+| `Parse(string, SxlParseLimits? = null)` | Immutable SxlValue tree |
+| `Stringify(SxlValue, SxlWriteOptions? = null)` | SXL text |
+| `Canonicalize(SxlValue, string profile = HistoricalCanonicalProfile, SxlParseLimits? limits = null, int maxOutputBytes = 16777216)` | Canonical text |
+| `CanonicalizeBytes(...)` | Canonical UTF-8 bytes without BOM |
+| `FromJson(string, SxlParseLimits? = null)` | Ordinary SxlValue tree |
+| `ToJson(SxlValue, SxlNativeJsonMode native = Reject, SxlParseLimits? limits = null, int maxOutputBytes = 16777216)` | JSON text |
+
+### Value model
+
+SxlValueKind distinguishes Null, Boolean, Number (finite binary64), String, Array, Object, Date, Timestamp, Integer and Decimal. Construct values with SxlValue.Null, Boolean, Number, String, Array, Object and Native. Collections are immutable snapshots; objects retain insertion order and reject duplicate ordinal keys. Use AsBoolean, AsNumber, AsString, AsArray, AsObject, AsNative and TryGetMember to inspect values. SemanticEquals compares object members independently of order and distinguishes signed binary64 zero and native types.
+
+```csharp
+var exact = SxlValue.Native(SxlNativeScalar.Parse("decimal", "123.4500"));
+var scalar = exact.AsNative();
+Console.WriteLine(scalar.Payload); // 123.45
+Console.WriteLine(scalar.Coefficient); // 12345 (BigInteger)
+Console.WriteLine(scalar.Scale); // 2
+```
+
+Native scalar kinds are date, timestamp, int and decimal. Temporal payloads are normalized strings; timestamps normalize to UTC and preserve up to nine fractional digits. Integer and decimal coefficients are arbitrary precision within the configured digit budget.
+
+### Encoding and canonical profiles
+
+SxlWriteOptions defaults to Tables=true and Structural=true. Disable both for ordinary arrays/objects and inline native tags. Structural declarations are selected only when they reduce encoded size. Canonical output expands tables and typed arrays, sorts object keys ordinally and emits inline native tags under the explicit native profile.
+
+- HistoricalCanonicalProfile: sxl-core-0.2-canonical-1 (default; rejects native values).
+- NativeCanonicalProfile: sxl-core-0.3-canonical-1.
+
+Do not substitute ordinary Stringify output for canonical bytes in signatures or hashes.
+
+### Resource policy
+
+| Limit | Default |
+| --- | ---: |
+| MaxInputBytes | 16777216 |
+| MaxOutputBytes (writer/export option) | 16777216 |
+| MaxDepth | 128 |
+| MaxNodes | 1000000 |
+| MaxStringLength (UTF-16 code units) | 1048576 |
+| MaxArrayElements | 100000 |
+| MaxObjectMembers | 10000 |
+| MaxTableRows | 100000 |
+| MaxTableColumns | 1024 |
+| MaxExactNumberDigits | 4096 |
+
+Root depth is zero; table rows and cells count as expanded nodes. Exact-number input counts lexical digits, while output counts normalized digits. Limits must be nonnegative; the current recursive implementation caps configured depth at 128. JSON import uses incremental token traversal over a bounded UTF-8 buffer. Limits are not a hard CPU or memory sandbox.
+
+### Errors and JSON boundaries
+
+SxlParseException reports invalid SXL syntax; SxlResourceLimitException exposes the exceeded Limit; SxlExactNumberLimitException reports the exact-number digit limit during native parsing. Invalid options throw argument exceptions. SxlCanonicalProfileException reports unsupported profile use. SxlNativeJsonException exposes Pointer (JSON Pointer) and Kind when strict JSON export encounters a native value. Invalid JSON raises System.Text.Json.JsonException, including duplicate keys and malformed Unicode. Historical SXL escaped surrogate semantics are retained; JSON Unicode compatibility across SDKs remains under review.
+
+### Migration from 0.2
+
+Replace JsonNode access with SxlValue accessors and explicit SxlValue.Null. Replace JsonNode.DeepEquals with SemanticEquals. FromJson now returns a tree rather than SXL text; call Stringify explicitly when needed. ToJson now accepts a tree rather than SXL text; call Parse explicitly when needed. No compatibility aliases are provided. Historical grammar and canonical profile remain supported.
 
 ## Build and verify
 
@@ -32,8 +82,9 @@ Requires .NET 8 SDK or newer. Run from the repository root using PowerShell 7 (a
 
 ```powershell
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/b02fdf9427463d3bdab18a4e2949e82ad5b361a6/conformance/core-0.2.json" -OutFile core-0.2.json
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/2b853e92dbc6d73b286938827b3cdde097874c41/conformance/core-0.3.json" -OutFile core-0.3.json
 dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
-dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json
+dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json core-0.3.json
 dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
 ```
 
@@ -51,23 +102,3 @@ Update the project Version, merge through CI, then tag the reviewed main commit 
 
 When updating the conformance pin, update both CI and publish workflows and documentation together.
 
-## Canonical encoding (0.2.0)
-
-Version 0.2.0 introduces support for the optional [SXL Canonical Encoding Profile 1](https://github.com/sxl-lang/sxl/blob/f0fe1a8d3b02c7f3c71e6a8e2a00e351c31cea99/spec/canonical-1.md), identified as `sxl-core-0.2-canonical-1`. This is a separate profile of Core 0.2, not a new core grammar. Version 0.1.0 does not expose this API. Install the published 0.2.0 package.
-
-```csharp
-using Sxl;
-using System.Text;
-
-var value = SxlCodec.Parse("{z:1,a:2}");
-string canonical = SxlCodec.Canonicalize(value); // {a:2,z:1}
-byte[] bytes = new UTF8Encoding(false, true).GetBytes(canonical);
-```
-
-`Canonicalize(JsonNode? node)` returns canonical text, not a byte array. Encode it as UTF-8 without a BOM or appended newline. Object keys are sorted by ordinal UTF-16 code units; array order is retained; tables expand to ordinary arrays of objects. Bare identifiers and quoted strings follow the profile, including escaped unpaired surrogates and no Unicode normalization. Finite binary64 numbers use canonical decimal notation, preserving negative zero. Ordinary `Stringify` is unchanged.
-
-For source documents, use `Parse` before canonicalizing so invalid syntax and duplicate keys are rejected. Prefer parsed SXL values when exact core fidelity matters. Host-created JsonNode values are subject to System.Text.Json conversion behavior; arbitrary precision, custom CLR values and JSON adapters are not guaranteed to preserve all core distinctions. The encoder converts numeric nodes to finite binary64 and uses .NET round-trip digits with normalized notation. It does not implement a separate ECMAScript runtime.
-
-The expanded depth limit is 128. This implementation does not yet provide the TypeScript SDK's configurable byte, node or collection budgets; it allocates output strings and is not a hard memory or CPU sandbox. Apply external input and resource controls for untrusted workloads. Canonicalization is not authentication, authorization or execution.
-
-The pinned candidate implementation passed 11,498 canonical vectors on each of Windows, Linux and macOS in the [central interoperability run](https://github.com/sxl-lang/sxl/actions/runs/48467958246), including numeric boundaries, seeded binary64 values and structured documents with reordered keys. Across .NET and the PowerShell adapter, the run recorded 68,988 exact UTF-8 comparisons. These finite tests are evidence of interoperability, not proof of correctness for all values. PowerShell is not an independent implementation.
