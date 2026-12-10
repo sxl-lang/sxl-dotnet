@@ -30,7 +30,9 @@ public sealed class SxlNativeScalar : IEquatable<SxlNativeScalar>
                 var point = payload.IndexOf('.');
                 var scale = point < 0 ? 0 : payload.Length - point - 1;
                 var digits = payload.Replace(".", "");
-                while (scale > 0 && digits.EndsWith('0')) { scale--; digits = digits[..^1]; }
+                int end = digits.Length;
+                while (scale > 0 && digits[end - 1] == '0') { scale--; end--; }
+                digits = digits[..end];
                 var coefficient = BigInteger.Parse(digits, NumberStyles.AllowLeadingSign, Invariant);
                 if (coefficient.IsZero) scale = 0;
                 var abs = BigInteger.Abs(coefficient).ToString(Invariant);
