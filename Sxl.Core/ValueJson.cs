@@ -18,39 +18,66 @@ public static partial class SxlCodec
         ArgumentNullException.ThrowIfNull(json);
         var l = JsonLimits(limits);
         if (Encoding.UTF8.GetByteCount(json)>l.MaxInputBytes) throw new SxlResourceLimitException("MaxInputBytes");
-        using var doc=JsonDocument.Parse(json,new JsonDocumentOptions { MaxDepth=130 });
+        // Decode incrementally: enforce expanded budgets before building collections.
+        byte[] utf8;
+        try { utf8=new UTF8Encoding(false,true).GetBytes(json); }
+        catch(EncoderFallbackException e) { throw new JsonException("Invalid JSON Unicode",e); }
+        var reader=new Utf8JsonReader(utf8,new JsonReaderOptions { MaxDepth=130 });
         int nodes=0;
-        SxlValue Read(JsonElement e,int depth)
+        if(!reader.Read()) throw new JsonException("Expected JSON value");
+        var value=ReadJson(ref reader,l,0,ref nodes);
+        if(reader.Read()) throw new JsonException("Trailing JSON input");
+        return value;
+    }
+
+    private static SxlValue ReadJson(ref Utf8JsonReader r,SxlParseLimits l,int depth,ref int nodes)
+    {
+        JsonCount(l,depth,ref nodes);
+        switch(r.TokenType)
         {
-            JsonCount(l,depth,ref nodes);
-            switch(e.ValueKind)
-            {
-                case JsonValueKind.Null: return SxlValue.Null;
-                case JsonValueKind.True: return SxlValue.Boolean(true);
-                case JsonValueKind.False: return SxlValue.Boolean(false);
-                case JsonValueKind.Number:
-                    if(!e.TryGetDouble(out var n)||!double.IsFinite(n)) throw new JsonException("Nonfinite binary64 number");
-                    return SxlValue.Number(n);
-                case JsonValueKind.String:
-                    var s=e.GetString()!; JsonCheck(s.Length,l.MaxStringLength,"MaxStringLength"); return SxlValue.String(s);
-                case JsonValueKind.Array:
-                    JsonCheck(e.GetArrayLength(),l.MaxArrayElements,"MaxArrayElements");
-                    return SxlValue.Array(e.EnumerateArray().Select(x=>Read(x,depth+1)));
-                case JsonValueKind.Object:
-                    var members=new List<KeyValuePair<string,SxlValue>>();
-                    var seen=new HashSet<string>(StringComparer.Ordinal);
-                    foreach(var p in e.EnumerateObject())
-                    {
-                        JsonCheck(members.Count+1,l.MaxObjectMembers,"MaxObjectMembers");
-                        JsonCheck(p.Name.Length,l.MaxStringLength,"MaxStringLength");
-                        if(!seen.Add(p.Name)) throw new JsonException("Duplicate JSON key");
-                        members.Add(new(p.Name,Read(p.Value,depth+1)));
-                    }
-                    return SxlValue.Object(members);
-                default: throw new JsonException("Unsupported JSON value");
-            }
+            case JsonTokenType.Null: return SxlValue.Null;
+            case JsonTokenType.True: return SxlValue.Boolean(true);
+            case JsonTokenType.False: return SxlValue.Boolean(false);
+            case JsonTokenType.Number:
+                if(!r.TryGetDouble(out var n)||!double.IsFinite(n)) throw new JsonException("Nonfinite binary64 number");
+                return SxlValue.Number(n);
+            case JsonTokenType.String:
+                return SxlValue.String(JsonString(ref r,l));
+            case JsonTokenType.StartArray:
+                var a=new List<SxlValue>();
+                while(r.Read() && r.TokenType!=JsonTokenType.EndArray)
+                {
+                    JsonCheck(a.Count+1,l.MaxArrayElements,"MaxArrayElements");
+                    a.Add(ReadJson(ref r,l,depth+1,ref nodes));
+                }
+                if(r.TokenType!=JsonTokenType.EndArray) throw new JsonException("Unterminated array");
+                return SxlValue.Array(a);
+            case JsonTokenType.StartObject:
+                var o=new List<KeyValuePair<string,SxlValue>>();
+                var seen=new HashSet<string>(StringComparer.Ordinal);
+                while(r.Read() && r.TokenType!=JsonTokenType.EndObject)
+                {
+                    JsonCheck(o.Count+1,l.MaxObjectMembers,"MaxObjectMembers");
+                    if(r.TokenType!=JsonTokenType.PropertyName) throw new JsonException("Expected property");
+                    var key=JsonString(ref r,l);
+                    if(!seen.Add(key)) throw new JsonException("Duplicate JSON key");
+                    if(!r.Read()) throw new JsonException("Expected property value");
+                    o.Add(new(key,ReadJson(ref r,l,depth+1,ref nodes)));
+                }
+                if(r.TokenType!=JsonTokenType.EndObject) throw new JsonException("Unterminated object");
+                return SxlValue.Object(o);
+            default: throw new JsonException("Expected JSON value");
         }
-        return Read(doc.RootElement,0);
+    }
+    private static string JsonString(ref Utf8JsonReader r,SxlParseLimits l)
+    {
+        // Each UTF-16 code unit occupies at most six bytes in a JSON string token.
+        if(r.ValueSpan.Length>6L*l.MaxStringLength) throw new SxlResourceLimitException("MaxStringLength");
+        string s;
+        try { s=r.GetString()!; }
+        catch(InvalidOperationException e) { throw new JsonException("Invalid JSON Unicode",e); }
+        JsonCheck(s.Length,l.MaxStringLength,"MaxStringLength");
+        return s;
     }
 
     public static string ToJson(SxlValue value, SxlNativeJsonMode native = SxlNativeJsonMode.Reject,
