@@ -13,7 +13,7 @@ public sealed class SxlNativeJsonException(string pointer, string kind) : Invali
 
 public static partial class SxlCodec
 {
-    public static SxlValue FromJsonValue(string json, SxlParseLimits? limits = null)
+    public static SxlValue FromJson(string json, SxlParseLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(json);
         var l = JsonLimits(limits);
@@ -53,7 +53,7 @@ public static partial class SxlCodec
         return Read(doc.RootElement,0);
     }
 
-    public static string ToJsonValue(SxlValue value, SxlNativeJsonMode native = SxlNativeJsonMode.Reject,
+    public static string ToJson(SxlValue value, SxlNativeJsonMode native = SxlNativeJsonMode.Reject,
         SxlParseLimits? limits = null,int maxOutputBytes=16777216)
     {
         ArgumentNullException.ThrowIfNull(value);
