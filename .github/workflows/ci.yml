@@ -26,8 +26,11 @@ jobs:
       - name: Fetch pinned conformance corpus
         shell: pwsh
         run: Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/$env:SXL_SPEC_REVISION/conformance/core-0.2.json" -OutFile core-0.2.json
+      - name: Fetch pinned Core 0.3 corpus
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://raw.githubusercontent.com/sxl-lang/sxl/2b853e92dbc6d73b286938827b3cdde097874c41/conformance/core-0.3.json" -OutFile core-0.3.json
       - run: dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
-      - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json
+      - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json core-0.3.json
       - run: dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
