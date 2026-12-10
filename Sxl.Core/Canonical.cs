@@ -5,7 +5,12 @@ using System.Text.Json.Nodes;
 namespace Sxl;
 public static partial class SxlCodec
 {
-    /// <summary>Experimental canonical profile 1; not yet normative.</summary>
+    /// <summary>Encodes a core value using SXL Canonical Encoding Profile 1.</summary>
+    /// <param name="node">A decoded core value; null represents the SXL null literal.</param>
+    /// <returns>Canonical text. Encode as UTF-8 without a BOM or trailing newline for canonical bytes.</returns>
+    /// <remarks>Profile identifier: sxl-core-0.2-canonical-1. Ordinary serialization is unchanged.
+    /// Host-created JSON nodes are subject to System.Text.Json conversion behavior.
+    /// The depth limit applies; configurable byte and node budgets are not implemented.</remarks>
     public static string Canonicalize(JsonNode? node) => CanonicalEmit(node, 0);
     private static string CanonicalEmit(JsonNode? node, int depth)
     {
