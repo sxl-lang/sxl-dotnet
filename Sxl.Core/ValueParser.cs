@@ -44,14 +44,14 @@ public static partial class SxlCodec
 
             if (IsIdentStart(text[_i]))
             {
-                var token = ReadIdentifier();
+                var token = ReadIdentifier(false);
                 return token switch
                 {
                     "true" => SxlValue.Boolean(true),
                     "false" => SxlValue.Boolean(false),
                     "null" => SxlValue.Null,
                     "NaN" or "Infinity" => FailNode("Expected value"),
-                    _ => SxlValue.String(token)
+                    _ => token.Length > limits.MaxStringLength ? throw new SxlResourceLimitException("MaxStringLength") : SxlValue.String(token)
                 };
             }
             return SxlValue.Number(ReadNumber());
@@ -106,7 +106,7 @@ public static partial class SxlCodec
         {
             SkipWhitespace();
             if (_i >= text.Length || !IsIdentStart(text[_i])) Fail("Expected type");
-            var kind = ReadIdentifier();
+            var kind = ReadIdentifier(false);
             if (kind is not ("date" or "timestamp" or "int" or "decimal")) Fail("Unknown type");
             SkipWhitespace();
             return new(kind, Consume('?'));
@@ -115,7 +115,7 @@ public static partial class SxlCodec
         {
             _i++;
             if (_i >= text.Length || !IsIdentStart(text[_i])) Fail("Expected tag");
-            var tag = ReadIdentifier();
+            var tag = ReadIdentifier(false);
             if (tag == "table") return ReadTable(depth);
             Need('(');
             if (tag == "array")
@@ -132,19 +132,23 @@ public static partial class SxlCodec
             {
                 if (!Consume('"')) Fail("Expected quoted temporal payload");
                 int start = _i;
-                while (_i < text.Length && text[_i] != '"') _i++;
+                while (_i < text.Length && text[_i] != '"') { if (_i-start >= 35) Fail("Temporal payload too long"); _i++; }
                 payload = text[start.._i];
                 if (!Consume('"')) Fail("Unterminated temporal payload");
             }
-            else payload = ReadPayload();
+            else payload = ReadPayload(tag);
             Need(')');
             return Native(tag, payload);
         }
-        private string ReadPayload()
+        private string ReadPayload(string kind)
         {
             SkipWhitespace();
-            int start = _i;
-            while (_i < text.Length && text[_i] is not (' ' or '\t' or '\r' or '\n' or ',' or '|' or ']' or ')')) _i++;
+            int start = _i, digits = 0;
+            while (_i < text.Length && text[_i] is not (' ' or '\t' or '\r' or '\n' or ',' or '|' or ']' or ')')) {
+                if (kind is "int" or "decimal") { if (char.IsAsciiDigit(text[_i]) && ++digits > limits.MaxExactNumberDigits) throw new SxlExactNumberLimitException(limits.MaxExactNumberDigits); }
+                else if (_i-start >= 35) Fail("Temporal payload too long");
+                _i++;
+            }
             if (start == _i) Fail("Expected payload");
             return text[start.._i];
         }
@@ -156,7 +160,7 @@ public static partial class SxlCodec
         private SxlValue ReadTyped(Declaration declaration, int depth)
         {
             Count(depth);
-            var payload = ReadPayload();
+            var payload = ReadPayload(declaration.Kind);
             if (payload == "null" && declaration.Nullable) return SxlValue.Null;
             return Native(declaration.Kind,payload);
         }
@@ -206,11 +210,11 @@ public static partial class SxlCodec
             return ReadIdentifier();
         }
 
-        private string ReadIdentifier()
+        private string ReadIdentifier(bool checkLength = true)
         {
             var start = _i++;
             while (_i < text.Length && IsIdentPart(text[_i])) _i++;
-            if (_i - start > limits.MaxStringLength) throw new SxlResourceLimitException("MaxStringLength");
+            if (checkLength && _i - start > limits.MaxStringLength) throw new SxlResourceLimitException("MaxStringLength");
             return text[start.._i];
         }
 
