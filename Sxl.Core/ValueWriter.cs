@@ -8,14 +8,18 @@ public static partial class SxlCodec
 {
     public static string StringifyValue(SxlValue value, SxlWriteOptions? options = null)
     {
+        return WriteValue(value, options, null);
+    }
+    private static string WriteValue(SxlValue value, SxlWriteOptions? options, string? profile)
+    {
         ArgumentNullException.ThrowIfNull(value);
         options ??= new();
         var l = options.Limits ?? new();
         if (l.MaxDepth > 128 || new[]{options.MaxOutputBytes,l.MaxDepth,l.MaxNodes,l.MaxStringLength,l.MaxArrayElements,l.MaxObjectMembers,l.MaxTableRows,l.MaxTableColumns,l.MaxExactNumberDigits}.Any(n=>n<0))
             throw new ArgumentOutOfRangeException(nameof(options));
-        return new ValueWriter(options,l).Write(value);
+        return new ValueWriter(options,l,profile).Write(value);
     }
-    private sealed class ValueWriter(SxlWriteOptions options, SxlParseLimits limits)
+    private sealed class ValueWriter(SxlWriteOptions options, SxlParseLimits limits, string? profile)
     {
         private readonly StringBuilder output = new();
         private int bytes, nodes;
@@ -41,6 +45,7 @@ public static partial class SxlCodec
         }
         private void Scalar(SxlNativeScalar scalar,bool typed)
         {
+            if(profile == HistoricalCanonicalProfile) throw new SxlCanonicalProfileException(profile, "Native values are not supported by this profile");
             if(scalar.Kind is "int" or "decimal")
                 Check(scalar.Payload.Count(char.IsAsciiDigit),limits.MaxExactNumberDigits,"MaxExactNumberDigits");
             Add(typed?scalar.Payload:scalar.ToInline());
@@ -59,6 +64,7 @@ public static partial class SxlCodec
                     Add(IsBare(s)?s:CanonicalQuote(s)); break;
                 case SxlValueKind.Object:
                     var members=value.AsObject(); Check(members.Count,limits.MaxObjectMembers,"MaxObjectMembers");
+                    if(profile is not null) members=members.OrderBy(m=>m.Key,StringComparer.Ordinal).ToArray();
                     Add("{");
                     for(int i=0;i<members.Count;i++) { if(i>0) Add(","); Key(members[i].Key); Add(":"); Emit(members[i].Value,depth+1); }
                     Add("}"); break;
