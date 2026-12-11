@@ -3,6 +3,8 @@ using System.Text;
 namespace Sxl;
 
 /// <summary>Reports an unsupported canonical profile or a value incompatible with that profile.</summary>
+/// <param name="profile">Requested profile.</param>
+/// <param name="message">Error description.</param>
 public sealed class SxlCanonicalProfileException(string profile, string message) : ArgumentException(message)
 {
     /// <summary>Canonical profile associated with the error.</summary>
