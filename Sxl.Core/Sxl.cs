@@ -20,6 +20,8 @@ public static partial class SxlCodec
 }
 
 /// <summary>Reports malformed SXL input. The message describes the error and offset is a zero-based UTF-16 position.</summary>
+/// <param name="message">Error description.</param>
+/// <param name="offset">Zero-based UTF-16 offset.</param>
 public sealed class SxlParseException(string message, int offset) : FormatException($"{message} at offset {offset}")
 {
     /// <summary>Zero-based UTF-16 input offset.</summary>
