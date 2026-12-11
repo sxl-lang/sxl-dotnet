@@ -2,10 +2,12 @@ using System.Text;
 
 namespace Sxl;
 
+/// <summary>Options for ordinary SXL encoding and resource budgets.</summary>
 public sealed record SxlWriteOptions(bool Tables = true, bool Structural = true, int MaxOutputBytes = 16777216, SxlParseLimits? Limits = null);
 
 public static partial class SxlCodec
 {
+    /// <summary>Encodes a value as ordinary SXL, optionally using compact tables and typed arrays; enforces output and traversal budgets.</summary>
     public static string Stringify(SxlValue value, SxlWriteOptions? options = null)
     {
         return WriteValue(value, options, null);
