@@ -3,9 +3,12 @@ using System.Text;
 
 namespace Sxl;
 
+/// <summary>Resource budgets for parsing and encoding. Depth cannot exceed 128; limits must be nonnegative.</summary>
 public sealed record SxlParseLimits(int MaxInputBytes = 16777216, int MaxDepth = 128, int MaxNodes = 1000000, int MaxStringLength = 1048576, int MaxArrayElements = 100000, int MaxObjectMembers = 10000, int MaxTableRows = 100000, int MaxTableColumns = 1024, int MaxExactNumberDigits = 4096);
+/// <summary>Reports an exceeded configured resource budget.</summary>
 public sealed class SxlResourceLimitException(string limit) : Exception("SXL resource limit exceeded: " + limit)
 {
+    /// <summary>Name of the exceeded budget.</summary>
     public string Limit { get; } = limit;
 }
 public static partial class SxlCodec
