@@ -13,6 +13,8 @@ public enum SxlNativeJsonMode
 }
 
 /// <summary>Reports a native value rejected by strict JSON export.</summary>
+/// <param name="pointer">JSON Pointer to the native value.</param>
+/// <param name="kind">Native type tag.</param>
 public sealed class SxlNativeJsonException(string pointer, string kind) : InvalidOperationException("Native " + kind + " cannot be exported to JSON at " + pointer)
 {
     /// <summary>JSON Pointer to the rejected value; empty for the root.</summary>
