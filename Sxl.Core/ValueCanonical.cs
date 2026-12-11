@@ -2,14 +2,20 @@ using System.Text;
 
 namespace Sxl;
 
+/// <summary>Reports an unsupported canonical profile or a value incompatible with that profile.</summary>
+/// <param name="profile">Requested profile.</param>
+/// <param name="message">Error description.</param>
 public sealed class SxlCanonicalProfileException(string profile, string message) : ArgumentException(message)
 {
+    /// <summary>Canonical profile associated with the error.</summary>
     public string Profile { get; } = profile;
 }
 
 public static partial class SxlCodec
 {
+    /// <summary>Historical Core 0.2 canonical profile; rejects native values.</summary>
     public const string HistoricalCanonicalProfile = "sxl-core-0.2-canonical-1";
+    /// <summary>Core 0.3 canonical profile retaining native identity.</summary>
     public const string NativeCanonicalProfile = "sxl-core-0.3-canonical-1";
 
     /// <summary>Canonical text with explicit profile selection; historical profile remains the default.</summary>

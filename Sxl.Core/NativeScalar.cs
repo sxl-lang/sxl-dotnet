@@ -7,15 +7,21 @@ namespace Sxl;
 /// <summary>Immutable native scalar with normalized, lossless Core 0.3 semantics.</summary>
 public sealed class SxlNativeScalar : IEquatable<SxlNativeScalar>
 {
+    /// <summary>Native type tag: date, timestamp, int or decimal.</summary>
     public string Kind { get; }
+    /// <summary>Normalized lossless textual payload; timestamps are UTC.</summary>
     public string Payload { get; }
+    /// <summary>Exact signed coefficient for integers and decimals; null for temporal values.</summary>
     public BigInteger? Coefficient { get; }
+    /// <summary>Number of fractional decimal digits after normalization; zero for other kinds.</summary>
     public int Scale { get; }
     private SxlNativeScalar(string kind, string payload, BigInteger? coefficient = null, int scale = 0)
         => (Kind, Payload, Coefficient, Scale) = (kind, payload, coefficient, scale);
 
+    /// <summary>Default maximum count of exact-number digits before normalization.</summary>
     public const int DefaultMaxExactNumberDigits = 4096;
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+    /// <summary>Validates and normalizes a native payload. Invalid syntax throws FormatException; excessive digits throw SxlExactNumberLimitException.</summary>
     public static SxlNativeScalar Parse(string kind, string payload, int maxExactNumberDigits = DefaultMaxExactNumberDigits)
     {
         ArgumentNullException.ThrowIfNull(payload);
@@ -65,13 +71,20 @@ public sealed class SxlNativeScalar : IEquatable<SxlNativeScalar>
             default: throw new FormatException("Unknown native kind");
         }
     }
+    /// <summary>Returns the native scalar in inline SXL syntax.</summary>
     public string ToInline() => "@" + Kind + "(" + (Kind is "date" or "timestamp" ? "\"" + Payload + "\"" : Payload) + ")";
+    /// <summary>Compares normalized kind and payload with another native scalar.</summary>
     public bool Equals(SxlNativeScalar? other) => other is not null && Kind == other.Kind && Payload == other.Payload;
+    /// <summary>Tests whether an object is an equivalent native scalar.</summary>
     public override bool Equals(object? obj) => obj is SxlNativeScalar other && Equals(other);
+    /// <summary>Returns a hash consistent with native scalar equality; not a persistent identifier.</summary>
     public override int GetHashCode() => HashCode.Combine(Kind, Payload);
 }
 
+/// <summary>Reports an exceeded exact-number digit budget.</summary>
+/// <param name="limit">Configured digit budget.</param>
 public sealed class SxlExactNumberLimitException(int limit) : Exception("Exact number digit limit exceeded")
 {
+    /// <summary>Configured maximum digit count.</summary>
     public int Limit { get; } = limit;
 }

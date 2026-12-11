@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591;CS1570;CS1572;CS1573</WarningsAsErrors>
     <PackageId>Sxl.Core</PackageId>
     <Version>0.3.0</Version>
     <Authors>Justin Workman</Authors>

@@ -3,9 +3,22 @@ using System.Text;
 
 namespace Sxl;
 
+/// <summary>Resource budgets for parsing and encoding. Depth cannot exceed 128; limits must be nonnegative.</summary>
+/// <param name="MaxInputBytes">Maximum UTF-8 input bytes.</param>
+/// <param name="MaxDepth">Maximum nesting depth, root at zero.</param>
+/// <param name="MaxNodes">Maximum expanded value nodes.</param>
+/// <param name="MaxStringLength">Maximum UTF-16 code units per string or key.</param>
+/// <param name="MaxArrayElements">Maximum elements per array.</param>
+/// <param name="MaxObjectMembers">Maximum members per object.</param>
+/// <param name="MaxTableRows">Maximum rows per table.</param>
+/// <param name="MaxTableColumns">Maximum columns per table.</param>
+/// <param name="MaxExactNumberDigits">Maximum exact-number digits.</param>
 public sealed record SxlParseLimits(int MaxInputBytes = 16777216, int MaxDepth = 128, int MaxNodes = 1000000, int MaxStringLength = 1048576, int MaxArrayElements = 100000, int MaxObjectMembers = 10000, int MaxTableRows = 100000, int MaxTableColumns = 1024, int MaxExactNumberDigits = 4096);
+/// <summary>Reports an exceeded configured resource budget.</summary>
+/// <param name="limit">Name of the exceeded budget.</param>
 public sealed class SxlResourceLimitException(string limit) : Exception("SXL resource limit exceeded: " + limit)
 {
+    /// <summary>Name of the exceeded budget.</summary>
     public string Limit { get; } = limit;
 }
 public static partial class SxlCodec
