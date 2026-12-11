@@ -3,16 +3,27 @@ using System.Text.Json;
 
 namespace Sxl;
 
-public enum SxlNativeJsonMode { Reject, String }
+/// <summary>Policy for exporting native values to JSON.</summary>
+public enum SxlNativeJsonMode
+{
+    /// <summary>Reject native values.</summary>
+    Reject,
+    /// <summary>Project native payloads to JSON strings, losing native identity.</summary>
+    String
+}
 
+/// <summary>Reports a native value rejected by strict JSON export.</summary>
 public sealed class SxlNativeJsonException(string pointer, string kind) : InvalidOperationException("Native " + kind + " cannot be exported to JSON at " + pointer)
 {
+    /// <summary>JSON Pointer to the rejected value; empty for the root.</summary>
     public string Pointer { get; } = pointer;
+    /// <summary>Native type tag of the rejected value.</summary>
     public string Kind { get; } = kind;
 }
 
 public static partial class SxlCodec
 {
+    /// <summary>Imports strict JSON into the immutable value tree. Numbers use finite binary64; duplicate keys and invalid Unicode are rejected.</summary>
     public static SxlValue FromJson(string json, SxlParseLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -80,6 +91,7 @@ public static partial class SxlCodec
         return s;
     }
 
+    /// <summary>Exports JSON; native values are rejected by default. String projection is explicitly lossy and does not retain native type identity.</summary>
     public static string ToJson(SxlValue value, SxlNativeJsonMode native = SxlNativeJsonMode.Reject,
         SxlParseLimits? limits = null,int maxOutputBytes=16777216)
     {
