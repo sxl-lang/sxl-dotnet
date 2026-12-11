@@ -3,6 +3,10 @@ using System.Text;
 namespace Sxl;
 
 /// <summary>Options for ordinary SXL encoding and resource budgets.</summary>
+/// <param name="Tables">Enable table encoding.</param>
+/// <param name="Structural">Enable typed structural encoding.</param>
+/// <param name="MaxOutputBytes">Maximum UTF-8 output bytes.</param>
+/// <param name="Limits">Traversal limits; null uses defaults.</param>
 public sealed record SxlWriteOptions(bool Tables = true, bool Structural = true, int MaxOutputBytes = 16777216, SxlParseLimits? Limits = null);
 
 public static partial class SxlCodec
