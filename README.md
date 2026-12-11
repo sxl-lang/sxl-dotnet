@@ -1,6 +1,6 @@
 # SXL for .NET — Core 0.3
 
-Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/2b853e92dbc6d73b286938827b3cdde097874c41/spec/core-0.3.md). Package version 0.3.0 targets Core 0.3. The previous 0.2.0 package has a different API. Install the [published 0.3.0 package](https://www.nuget.org/packages/Sxl.Core/0.3.0): `dotnet add package Sxl.Core --version 0.3.0`.
+Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/9d9ffb9158f37a75793d0b58e81ef356cbae946d/spec/core-0.3.md). Package version 0.3.0 targets Core 0.3. The previous 0.2.0 package has a different API. Install the [published 0.3.0 package](https://www.nuget.org/packages/Sxl.Core/0.3.0): `dotnet add package Sxl.Core --version 0.3.0`.
 
 ## Unified API (breaking change)
 
@@ -11,13 +11,15 @@ var sxl = SxlCodec.Stringify(value);
 var canonical = SxlCodec.Canonicalize(value, SxlCodec.NativeCanonicalProfile);
 var bytes = SxlCodec.CanonicalizeBytes(value, SxlCodec.NativeCanonicalProfile);
 var json = SxlCodec.ToJson(value, SxlNativeJsonMode.String);
-var imported = SxlCodec.FromJson(json);
+var imported = SxlCodec.FromJson(json); // id is now a string, not a native integer
 ```
 
 All decoded values use immutable SxlValue, including explicit SxlValue.Null. No JsonNode codec or compatibility aliases remain. FromJson returns a value, ToJson accepts a value. JSON export rejects native values by default; explicit string projection loses native identity. JSON import never infers native types. Historical syntax and canonical profile remain supported; the historical canonical profile is the default and rejects native values. Structural and table options are independent. Resource limits are configurable within the supported depth ceiling; they are not a CPU or memory sandbox. Parsing never executes operations.
 
 
 ## API reference
+
+The examples target the published 0.3.0 API. Expanded XML API documentation was added to main after publication in [PR #13](https://github.com/sxl-lang/sxl-dotnet/pull/13); source-built package inclusion was verified on Windows and Linux. The existing public NuGet artifact has not been replaced.
 
 | Method | Result |
 | --- | --- |
@@ -70,7 +72,7 @@ Root depth is zero; table rows and cells count as expanded nodes. Exact-number i
 
 ### Errors and JSON boundaries
 
-SxlParseException reports invalid SXL syntax; SxlResourceLimitException exposes the exceeded Limit; SxlExactNumberLimitException reports the exact-number digit limit during native parsing. Invalid options throw argument exceptions. SxlCanonicalProfileException reports unsupported profile use. SxlNativeJsonException exposes Pointer (JSON Pointer) and Kind when strict JSON export encounters a native value. Invalid JSON raises System.Text.Json.JsonException, including duplicate keys and malformed Unicode. Historical SXL escaped surrogate semantics are retained; Strict JSON import rejects malformed Unicode under the shared TypeScript/.NET policy; historical SXL escaped surrogate semantics remain unchanged.
+SxlParseException reports invalid SXL syntax; SxlResourceLimitException exposes the exceeded Limit; SxlExactNumberLimitException reports the exact-number digit limit during native parsing. Invalid options throw argument exceptions. SxlCanonicalProfileException reports unsupported profile use. SxlNativeJsonException exposes Pointer (JSON Pointer) and Kind when strict JSON export encounters a native value. Invalid JSON raises System.Text.Json.JsonException, including duplicate keys and malformed Unicode. Strict JSON import rejects isolated Unicode surrogates in keys and values under the shared TypeScript/.NET policy; historical SXL escaped surrogate semantics remain unchanged.
 
 ### Migration from 0.2
 
@@ -88,7 +90,7 @@ dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Releas
 dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
 ```
 
-CI checks the same immutable upstream corpus revision on Windows and Linux. The central specification takes precedence over the fixtures. Package and specification versions are independent. Update the pinned revision in CI and documentation together when adopting a new corpus.
+CI checks the immutable historical and native corpus revisions shown above on Windows and Linux. The specification link above includes the later PR41 Unicode policy; the fixture pins intentionally remain unchanged. Release verification additionally fetches shared JSON Unicode vectors at `d04b46c33c1745a4ee38c62b5f4cfcc538cb0037` and exercises them in a clean candidate-package consumer. The central specification takes precedence over the fixtures. Package and specification versions are independent. Update the pinned revision in CI and documentation together when adopting a new corpus.
 
 Migrated from [central repository PR #16](https://github.com/sxl-lang/sxl/pull/16). Apache-2.0 license.
 
@@ -100,7 +102,7 @@ Version 0.2.0 was published through [GitHub Actions](https://github.com/sxl-lang
 
 Maintainers: configure a NuGet trusted publishing policy for owner `sxl-lang`, repository `sxl-dotnet`, workflow `publish.yml`, environment `release`, package pattern `Sxl.Core`, with new-package and new-version scopes. Create the GitHub release environment and set `NUGET_USER` to the NuGet profile username in Actions secrets. Restrict the environment to version tags and protect release tags against unauthorized creation or modification. Require reviewer approval where practical.
 
-Update the project Version, merge through CI, then tag the reviewed main commit (e.g. `git tag vNEXT && git push origin vNEXT`). Replace vNEXT with the approved unpublished version tag. The tag must match the project version. Both Windows and Linux must pass conformance and packaging before the release job requests a temporary NuGet credential and pushes the Linux-built package and associated symbols. Pull requests and manual runs verify only; they cannot publish. A failed or partially successful upload requires inspecting NuGet before retrying; never overwrite or reuse an already published version.
+After explicit owner approval of a new release, update the project Version, merge through CI, then tag the reviewed main commit (e.g. `git tag vNEXT && git push origin vNEXT`). Replace vNEXT with the approved unpublished version tag. The tag must match the project version. Both Windows and Linux must pass conformance and packaging before the release job requests a temporary NuGet credential and pushes the Linux-built package and associated symbols. Pull requests and manual runs verify only; they cannot publish. A failed or partially successful upload requires inspecting NuGet before retrying; never overwrite or reuse an already published version.
 
 When updating the conformance pin, update both CI and publish workflows and documentation together.
 
