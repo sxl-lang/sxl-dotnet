@@ -32,6 +32,21 @@ jobs:
       - run: dotnet build Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release
       - run: dotnet run --project Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release --no-build -- core-0.2.json core-0.3.json
       - run: dotnet pack Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
+      - name: Verify packaged API documentation
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $package = Get-Item artifacts/nuget/Sxl.Core.*.nupkg
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            $entry = $zip.GetEntry('lib/net8.0/Sxl.Core.xml')
+            if ($null -eq $entry) { throw 'Missing packaged XML documentation' }
+            $reader = [System.IO.StreamReader]::new($entry.Open())
+            try { [xml]$doc = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            foreach ($name in @('T:Sxl.SxlValue','T:Sxl.SxlParseLimits','T:Sxl.SxlNativeScalar','F:Sxl.SxlNativeJsonMode.Reject')) {
+              if (-not ($doc.doc.members.member | Where-Object { $_.name -eq $name -and $_.summary })) { throw "Missing documentation: $name" }
+            }
+          } finally { $zip.Dispose() }
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
