@@ -82,6 +82,7 @@ public sealed class SxlNativeScalar : IEquatable<SxlNativeScalar>
 }
 
 /// <summary>Reports an exceeded exact-number digit budget.</summary>
+/// <param name="limit">Configured digit budget.</param>
 public sealed class SxlExactNumberLimitException(int limit) : Exception("Exact number digit limit exceeded")
 {
     /// <summary>Configured maximum digit count.</summary>
