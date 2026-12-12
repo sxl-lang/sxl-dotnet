@@ -2,6 +2,8 @@
 
 Independent .NET 8 implementation of [Core 0.3](https://github.com/sxl-lang/sxl/blob/9d9ffb9158f37a75793d0b58e81ef356cbae946d/spec/core-0.3.md). Package version 0.3.0 targets Core 0.3. The previous 0.2.0 package has a different API. Install the [published 0.3.0 package](https://www.nuget.org/packages/Sxl.Core/0.3.0): `dotnet add package Sxl.Core --version 0.3.0`.
 
+For other implementations, the language roadmap and research, see the [central SXL repository](https://github.com/sxl-lang/sxl). This repository maintains the independent .NET SDK and NuGet package.
+
 ## Unified API (breaking change)
 
 ```csharp
